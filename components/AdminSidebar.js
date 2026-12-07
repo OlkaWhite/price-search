@@ -7,6 +7,7 @@ const items = [
   { href: "/admin", label: "Дашборд" },
   { href: "/admin/suppliers", label: "Поставщики" },
   { href: "/admin/uploads", label: "Загрузка прайсов" },
+  { href: "/admin/export", label: "Выгрузка прайсов" },
   { href: "/admin/orders", label: "Заказы" },
   { href: "/admin/users", label: "Клиенты" },
   { href: "/admin/analytics", label: "Аналитика" },
