@@ -460,6 +460,7 @@ export default function Page() {
     <div
       style={{
         width: "98vw",
+        boxSizing: "border-box",
         maxWidth: 2240,
         margin: "0 auto",
         padding: "20px 16px 120px"
@@ -547,8 +548,8 @@ export default function Page() {
         <div style={searchTableWrapStyle}>
           <table style={searchTableStyle}>
             <colgroup>
-              <col style={{ width: "120px" }} />
-              <col style={{ width: "170px" }} />
+              <col style={{ width: "130px" }} />
+              <col style={{ width: "200px" }} />
               <col style={{ width: "auto" }} />
               <col style={{ width: "90px" }} />
               <col style={{ width: "140px" }} />
@@ -808,6 +809,7 @@ const searchHintChipStyle = {
 
 const searchTableWrapStyle = {
   overflowX: "auto",
+  maxWidth: "100%",
   border: "1px solid #E5E7EB",
   borderRadius: 16,
   background: "#fff",
@@ -816,6 +818,7 @@ const searchTableWrapStyle = {
 
 const searchTableStyle = {
   width: "100%",
+  minWidth: 1200,
   borderCollapse: "separate",
   borderSpacing: 0,
   fontSize: 13,
@@ -842,21 +845,28 @@ const searchTdStyle = {
   color: "#374151",
   lineHeight: 1.5,
   fontSize: 14,
-  fontFamily: "inherit"
+  fontFamily: "inherit",
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
+  whiteSpace: "normal"
 };
 
 const brandCellStyle = {
   ...searchTdStyle,
   color: "#4B5563",
   fontWeight: 500,
-  whiteSpace: "nowrap"
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+  wordBreak: "break-word"
 };
 
 const pnCellStyle = {
   ...searchTdStyle,
   color: "#4B5563",
   fontWeight: 500,
-  whiteSpace: "nowrap"
+  whiteSpace: "normal",
+  overflowWrap: "anywhere",
+  wordBreak: "break-word"
 };
 
 const nameCellStyle = {
