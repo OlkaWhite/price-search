@@ -1,5 +1,7 @@
 "use client";
 
+import { priceAdminFetch } from "../../../lib/priceAdminFetch";
+
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 
@@ -147,7 +149,7 @@ export default function AdminSuppliersPage() {
     setMessage("");
 
     try {
-      const res = await fetch("/api/admin/suppliers/delete-price", {
+      const res = await priceAdminFetch("/api/admin/suppliers/delete-price", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
