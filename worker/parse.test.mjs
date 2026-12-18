@@ -31,3 +31,26 @@ test("aliases, invalid prices, empty input and reduced price lists",()=>{
   assert.equal(needsReview(100,49,true),false);
   assert.equal(needsReview(100,50,false),false);
 });
+
+test("recognizes three supplier quote markers through the XLSX parser without losing products",async()=>{
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([
+    ["PN","Name","Stock","Price","USD"],
+    ["302NT93094_TechPack","Fuser","*","По запросу",""],
+    ["MG09SCA16TE_Q","HDD","много","Уточните у менеджера","Уточните у менеджера"],
+    ["AQ- N3000-24P4Y2Q","Switch","1","","Договорная"],
+    ["numeric","Normal","2","1 234,50",10]
+  ]),"Price");
+  const buffer=XLSX.write(workbook,{bookType:"xlsx",type:"array"});
+  const cfg={...rule,price_usd_column:"USD",skip_empty_price:true};
+  const parsed=await parseSourceFile({name:"sample.xlsx",arrayBuffer:async()=>buffer},cfg);
+  const {valid,skipped,quoteRows}=validateRows(normalizeRowsByRule(parsed.rows,cfg,[]));
+  assert.equal(valid.length,4);
+  assert.equal(skipped,0);
+  assert.equal(quoteRows,3);
+  assert.deepEqual(valid.map(r=>[r.price_rub,r.price_usd]),[
+    ["По запросу",""],["По запросу","По запросу"],["","По запросу"],["1234.50","10"]
+  ]);
+  assert.throws(()=>validateRows([{pn:"A",price_rub:"По запросу"}]),/положительной цены/);
+  assert.throws(()=>validateRows([{pn:"A",price_rub:"42"},{pn:"B",price_rub:"10? по запросу"}]),/Некорректная цена/);
+});

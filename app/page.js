@@ -334,6 +334,15 @@ export default function Page() {
   }
 
   function getDisplayPrice(r) {
+    const quotePrice = [r.price_rub, r.price_usd].some(value =>
+      ["позапросу", "ценапозапросу", "уточнитеуменеджера", "уточняйтеуменеджера",
+        "уточнитьуменеджера", "уточнитецену", "договорная", "договорнаяцена",
+        "ценадоговорная", "договорнаястоимость"].includes(
+          String(value ?? "").toLowerCase().replace(/[\s\u200b]+/g, "").replace(/[.!?;:]+$/, "")
+        )
+    );
+    // Numeric converted price takes precedence, except a zero/null quote placeholder.
+    if (quotePrice && !(Number(r.price_byn) > 0)) return "По запросу";
     if (typeof r.price_byn === "number") {
       return r.price_byn.toLocaleString("ru-RU", {
         minimumFractionDigits: 2,

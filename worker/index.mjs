@@ -114,7 +114,7 @@ async function processJob(job) {
     await bump(job.id,"Читаю и проверяю файл",10);
     const parsed=await parseSourceFile({name:job.file_name,arrayBuffer:()=>blob.arrayBuffer(),text:()=>blob.text()},rule);
     const normalized=normalizeRowsByRule(parsed.rows,rule,aliases);
-    const {valid,skipped}=validateRows(normalized);
+    const {valid,skipped,quoteRows}=validateRows(normalized);
     const total=normalized.length;
     const old=Number((await lock.query("select count(*) as n from public.offers where pricelist_id=$1",[job.pricelist_id])).rows[0].n);
     if (needsReview(old,valid.length,job.allow_shrink)) {
@@ -138,10 +138,10 @@ async function processJob(job) {
       if (i===0 || i%(BATCH*10)===0 || i+chunk.length===valid.length) await bump(job.id,"Подготавливаю позиции",15+Math.floor(70*(i+chunk.length)/valid.length),i+chunk.length,total);
     }
     await bump(job.id,"Атомарная замена прайса",90,valid.length,total);
-    const insertedCount=await replacePrice(lock,job,{validCount:valid.length,total,skipped,old});
+    const insertedCount=await replacePrice(lock,job,{validCount:valid.length,total,skipped,old,quoteRows});
     await lock.query("commit");
     inTransaction=false;
-    console.log("Completed job",job.id,"rows",insertedCount);
+    console.log("Completed job",job.id,"rows",insertedCount,"quote rows",quoteRows);
   } catch (error) {
     // Rollback also protects against failed log writes and interrupted insertion.
     if (inTransaction) {
