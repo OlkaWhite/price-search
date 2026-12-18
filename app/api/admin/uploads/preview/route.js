@@ -1,8 +1,13 @@
+import { requirePriceAdmin, legacyPriceWriteBlocked } from "../../../../../lib/requirePriceAdmin";
 import Papa from "papaparse";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 
 export async function POST(req) {
   try {
+    const auth = await requirePriceAdmin(req);
+    if (auth.response) return auth.response;
+    const blocked = legacyPriceWriteBlocked();
+    if (blocked) return blocked;
     const formData = await req.formData();
     const file = formData.get("file");
     const supplierId = Number(formData.get("supplierId"));

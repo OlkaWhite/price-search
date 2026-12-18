@@ -1,9 +1,12 @@
+import { requirePriceAdmin, legacyPriceWriteBlocked } from "../../../../../lib/requirePriceAdmin";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req) {
   try {
+    const auth = await requirePriceAdmin(req);
+    if (auth.response) return auth.response;
     const { searchParams } = new URL(req.url);
     const supplierId = Number(searchParams.get("supplierId"));
 

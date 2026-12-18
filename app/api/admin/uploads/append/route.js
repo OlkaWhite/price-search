@@ -1,3 +1,4 @@
+import { requirePriceAdmin, legacyPriceWriteBlocked } from "../../../../../lib/requirePriceAdmin";
 import { supabaseAdmin } from "../../../../../lib/supabaseAdmin";
 
 export const dynamic = "force-dynamic";
@@ -5,6 +6,10 @@ export const maxDuration = 300;
 
 export async function POST(req) {
   try {
+    const auth = await requirePriceAdmin(req);
+    if (auth.response) return auth.response;
+    const blocked = legacyPriceWriteBlocked();
+    if (blocked) return blocked;
     const body = await req.json();
     const action = String(body?.action || "");
 

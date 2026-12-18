@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
+import { priceAdminFetch } from "../../../lib/priceAdminFetch";
 import { supabase } from "../../../lib/supabaseClient";
 
 const LARGE_FILE_LIMIT_MB = 8;
@@ -232,7 +233,7 @@ export default function AdminUploadsPage() {
     resetAllMessages();
 
     try {
-      const res = await fetch("/api/admin/uploads/commit", {
+      const res = await priceAdminFetch("/api/admin/uploads/commit", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -436,6 +437,7 @@ export default function AdminUploadsPage() {
     <div>
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Загрузка прайсов</h1>
+          <p><a href="/admin/upload-queue">Перейти к массовой загрузке (серверная очередь)</a></p>
         <p style={{ marginTop: 8, color: "#666" }}>
           Загрузка CSV/XLS/XLSX во временную таблицу, проверка и перенос в offers
         </p>
@@ -757,7 +759,7 @@ function withTimeout(promise, ms, errorMessage) {
 }
 
 async function postJson(url, payload) {
-  const res = await fetch(url, {
+  const res = await priceAdminFetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
@@ -782,7 +784,7 @@ async function postJson(url, payload) {
 }
 
 async function fetchImportRule(supplierId) {
-  const res = await fetch(`/api/admin/uploads/rule?supplierId=${supplierId}`, {
+  const res = await priceAdminFetch(`/api/admin/uploads/rule?supplierId=${supplierId}`, {
     method: "GET"
   });
 
