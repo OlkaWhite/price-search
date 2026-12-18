@@ -10,7 +10,8 @@ const QUOTE_MARKERS = new Set([
   "договорная",
   "договорнаяцена",
   "ценадоговорная",
-  "договорнаястоимость"
+  "договорнаястоимость",
+  "call"
 ]);
 
 export function isQuotePrice(value) {
