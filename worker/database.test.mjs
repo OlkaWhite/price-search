@@ -32,21 +32,24 @@ test("SQL migration is additive; failed replacement restores old rows and succes
       return {rows:result.rows,rowCount:result.affectedRows||result.rows.length};
     }};
     const prepare=async()=>{
-      await pg.exec("begin; create temp table price_import_stage(brand text,pn text,name text,qty text,price_rub text,price_usd text) on commit drop; insert into price_import_stage values('LG','NEW','Monitor','1','123.45','');");
+      await pg.exec("begin; create temp table price_import_stage(brand text,pn text,name text,qty text,price_rub text,price_usd text) on commit drop; insert into price_import_stage values('LG','NEW','Monitor','1','123.45',''),('LG','QUOTE','Request','2','По запросу','');");
     };
     await pg.exec("alter table price_upload_logs add constraint simulated_log_failure check (status <> 'ok')");
     await prepare();
-    await assert.rejects(()=>replacePrice(client,job,{validCount:1,total:1,skipped:0,old:1}));
+    await assert.rejects(()=>replacePrice(client,job,{validCount:2,total:2,skipped:0,old:1,quoteRows:1}));
     await pg.exec("rollback");
     assert.deepEqual((await pg.query("select pn from offers order by id")).rows.map(r=>r.pn),["OLD","OTHER"]);
     assert.equal((await pg.query("select status from public.price_import_queue")).rows[0].status,"processing");
     assert.equal((await pg.query("select count(*) as n from price_upload_logs")).rows[0].n,0);
     await pg.exec("alter table price_upload_logs drop constraint simulated_log_failure");
     await prepare();
-    assert.equal(await replacePrice(client,job,{validCount:1,total:1,skipped:0,old:1}),1);
+    assert.equal(await replacePrice(client,job,{validCount:2,total:2,skipped:0,old:1,quoteRows:1}),2);
     await pg.exec("commit");
-    assert.deepEqual((await pg.query("select pn from offers order by id")).rows.map(r=>r.pn),["OTHER","NEW"]);
+    assert.deepEqual((await pg.query("select pn from offers order by id")).rows.map(r=>r.pn),["OTHER","NEW","QUOTE"]);
     assert.equal((await pg.query("select status from public.price_import_queue")).rows[0].status,"ok");
-    assert.equal((await pg.query("select rows_inserted from price_upload_logs")).rows[0].rows_inserted,1);
+    assert.equal((await pg.query("select rows_inserted from price_upload_logs")).rows[0].rows_inserted,2);
+    assert.equal((await pg.query("select price_rub from offers where pn='QUOTE'")).rows[0].price_rub,"По запросу");
+    assert.equal((await pg.query("select price_rub from offers where pn='NEW'")).rows[0].price_rub,"123.45");
+    assert.equal((await pg.query("select error_text from price_upload_logs")).rows[0].error_text,"Позиций с ценой по запросу: 1");
   }finally{await pg.close();}
 });
