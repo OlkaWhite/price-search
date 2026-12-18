@@ -22,6 +22,8 @@ async function request(payload) {
   if(!response.ok) throw new Error(data.error||"Ошибка сервера очереди.");
   return data;
 }
+const dispatchNotice=value=>value==="failed"?"Задание сохранено, но GitHub не подтвердил запуск. Нажмите «Запустить обработку».":
+  value==="not_configured"?"Автозапуск пока не настроен. Запустите обработчик в GitHub Actions.":"";
 const fmtDate=value=>value?new Date(value).toLocaleString("ru-RU"):"—";
 const fmtN=value=>Number(value||0).toLocaleString("ru-RU");
 const fmtSize=value=>value?(value/1024/1024).toFixed(2)+" МБ":"—";
@@ -35,6 +37,8 @@ export default function UploadQueuePage() {
   const [notices,setNotices]=useState({});
   const [search,setSearch]=useState("");
   const [activeOnly,setActiveOnly]=useState(false);
+  const [startBusy,setStartBusy]=useState(false);
+  const [startNotice,setStartNotice]=useState("");
   const busyRef=useRef(new Set());
   const initChain=useRef(Promise.resolve());
   const refreshRunning=useRef(false);
@@ -90,16 +94,17 @@ export default function UploadQueuePage() {
       setBusy(prev=>({...prev,[id]:"Передаю файл…"}));
       refresh();
       const upload=await supabase.storage.from(BUCKET).uploadToSignedUrl(job.path,job.token,file,{contentType:"application/octet-stream"});
+      let result;
       if(upload.error){
         // The response can be lost after the object was written, so verify before recording a failure.
-        try{await request({action:"complete",id:job.id});}
+        try{result=await request({action:"complete",id:job.id});}
         catch{await request({action:"upload-error",id:job.id}).catch(()=>{});throw new Error(upload.error.message||"Не удалось передать файл.");}
       } else {
         setBusy(prev=>({...prev,[id]:"Подтверждаю передачу…"}));
-        await request({action:"complete",id:job.id});
+        result=await request({action:"complete",id:job.id});
       }
       setSelected(prev=>({...prev,[id]:null}));
-      setNotices(prev=>({...prev,[id]:""}));
+      setNotices(prev=>({...prev,[id]:dispatchNotice(result?.dispatch)}));
     } catch(e) {
       setNotices(prev=>({...prev,[id]:e.message||"Ошибка загрузки. Если файл передан, нажмите «Проверить передачу»."}));
     } finally {
@@ -114,9 +119,18 @@ export default function UploadQueuePage() {
     if(type==="approve"&&!window.confirm(`У поставщика было ${fmtN(job.old_rows)} позиций, новый файл значительно меньше. Подтвердить замену?`))return;
     if(type==="cancel"&&!window.confirm("Отменить задание? Действующий прайс не изменится."))return;
     busyRef.current.add(id);setBusy(prev=>({...prev,[id]:"Выполняю…"}));
-    try{await request({action:type,id:job.id});setNotices(prev=>({...prev,[id]:""}));}
+    try{const result=await request({action:type,id:job.id});setNotices(prev=>({...prev,[id]:dispatchNotice(result?.dispatch)}));}
     catch(e){setNotices(prev=>({...prev,[id]:e.message}));}
     finally{busyRef.current.delete(id);setBusy(prev=>{const copy={...prev};delete copy[id];return copy;});refresh();}
+  }
+
+  async function restartWorker(){
+    setStartBusy(true);setStartNotice("");
+    try {
+      const result=await request({action:"start-worker"});
+      setStartNotice(dispatchNotice(result.dispatch)||(result.dispatch==="requested"?"Запуск запрошен. GitHub может поставить его в очередь.":"Нет ожидающих задач."));
+    } catch(e){setStartNotice(e.message);}
+    finally{setStartBusy(false);refresh();}
   }
 
   return <main style={{maxWidth:1500,minWidth:0,color:"#1f2937"}}>
@@ -136,8 +150,11 @@ export default function UploadQueuePage() {
         <Metric label="Ошибки / проверка (история)" value={jobs.filter(j=>j.status==="error"||j.status==="review").length}/>
       </div>
       <div style={{...panel,display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",padding:12,marginBottom:16}}>
-        <div><span style={{color:workerOnline?"#15803d":"#b45309",fontWeight:700}}>{workerOnline?"● Сервер обработки на связи":"● Нет свежего сигнала от сервера"}</span><div style={{fontSize:13,color:"#64748b",marginTop:4}}>Сигнал: {fmtDate(data.heartbeat)}</div></div>
-        <div style={{fontSize:13,color:"#475569",maxWidth:520}}>Можно закрыть страницу, когда все файлы переданы и задания стоят в очереди. Максимум: {fmtSize(data.maxSize)} на файл.</div>
+        <div><span style={{color:workerOnline?"#15803d":"#b45309",fontWeight:700}}>{workerOnline?"● Недавний сигнал обработки":pending.length?"● Ожидается запуск обработчика":"● Очередь свободна"}</span><div style={{fontSize:13,color:"#64748b",marginTop:4}}>Последний сигнал: {fmtDate(data.heartbeat)}</div></div>
+        <div style={{fontSize:13,color:"#475569",maxWidth:520}}>Можно закрыть страницу после передачи файлов и успешного запроса запуска. Максимум: {fmtSize(data.maxSize)} на файл.</div>
+        <div><button style={secondary} disabled={startBusy||!pending.length} onClick={restartWorker}>{startBusy?"Запускаю…":"Запустить обработку"}</button>
+        {!data.automaticStart&&<div style={muted}>Автозапуск не настроен. <a href="https://github.com/OlkaWhite/b2bpart-ops/actions" target="_blank" rel="noreferrer">GitHub Actions</a></div>}
+        {startNotice&&<div role="status" style={{...muted,marginTop:4,maxWidth:300}}>{startNotice}</div>}</div>
       </div>
       <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:12,flexWrap:"wrap"}}>
         <input aria-label="Поиск поставщика" placeholder="Поиск по поставщику" style={{...input,maxWidth:340}} value={search} onChange={e=>setSearch(e.target.value)}/>

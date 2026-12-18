@@ -13,6 +13,10 @@ const MAX_ATTEMPTS = 3;
 const BATCH = 500;
 const poll = Math.max(1000, Number(process.env.PRICE_WORKER_POLL_MS) || 4000);
 const timeout = Math.min(3600000, Math.max(60000, Number(process.env.PRICE_WORKER_TIMEOUT_MS) || 900000));
+// Actions runners exit when drained; Docker workers keep polling.
+const idleExit = Math.max(0,Number(process.env.PRICE_WORKER_IDLE_EXIT_MS)||0);
+const blockedExit = Math.max(60000,Number(process.env.PRICE_WORKER_BLOCKED_EXIT_MS)||180000);
+const checkOnly = process.env.PRICE_WORKER_CHECK_ONLY === "true";
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms));
 let stopping = false;
 for (const signal of ["SIGINT","SIGTERM"]) process.on(signal,()=>{stopping=true;});
@@ -33,6 +37,21 @@ const aux = new Pool({...config,max:2});
 const storage = createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 lock.on("error", err => {console.error("Database session lost:",err.message);process.exit(1);});
 aux.on("error", err => console.error("Progress connection:",err.message));
+async function checkReady() {
+  // Read only: verify the same schema the worker will use, not any customer rows.
+  const {rows:[result]} = await lock.query(`select
+    (select count(*)::int from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname in ('price_import_queue','price_import_worker_state') and c.relrowsecurity) as protected_tables,
+    (select count(*)::int from storage.buckets where id=$1 and not public) as private_bucket,
+    (select count(*)::int from pg_constraint where contype='f' and confrelid='public.offers'::regclass) as incoming_offer_fks,
+    (select count(*)::int from public.pricelists p where
+      (select count(*) from public.pricelist_import_rules r where r.pricelist_id=p.id and r.is_active=true)<>1) as suppliers_without_one_rule`,[BUCKET]);
+  if(result.protected_tables!==2 || result.private_bucket!==1) throw new Error("Queue migration or private bucket is missing.");
+  if(result.incoming_offer_fks!==0) throw new Error("Offers are referenced by foreign keys; review before enabling replacement.");
+  const access=await storage.storage.from(BUCKET).list("",{limit:1});
+  if(access.error) throw new Error("Cannot access private queue bucket with the configured Supabase key.");
+  console.log("Queue schema and private storage verified. Suppliers with missing or multiple rules:",result.suppliers_without_one_rule);
+}
 const heartbeat = () => aux.query("insert into public.price_import_worker_state(id,heartbeat_at) values(1,now()) on conflict(id) do update set heartbeat_at=excluded.heartbeat_at");
 const bump = async (id,phase,progress,processed,total) => {
   await aux.query(`update ${TABLE} set phase=$2,progress=$3,rows_processed=coalesce($4,rows_processed),rows_total=coalesce($5,rows_total) where id=$1 and status='processing'`,[id,phase,progress,processed??null,total??null]);
@@ -134,7 +153,7 @@ async function processJob(job) {
       finished_at=case when $2='error' then now() else null end,
       next_attempt_at=now()+ interval '15 seconds',progress=0
       where id=$1 and status='processing'`,[job.id,retry?"queued":"error",retry?"Повтор после сбоя":"Ошибка",reason]);
-    console.error("Job failed",job.id,reason);
+    console.error("Job failed",job.id,"code",error?.code||"validation_or_processing");
   }
 }
 async function cleanup() {
@@ -148,20 +167,40 @@ async function cleanup() {
 }
 try {
   await lock.connect();
+  await checkReady();
+  if (checkOnly) {
+    console.log("Read-only preflight completed; no price data changed.");
+  } else {
   const result=await lock.query("select pg_try_advisory_lock($1::bigint) as acquired",[LOCK_KEY]);
   if (!result.rows[0].acquired) throw new Error("Another queue worker is active.");
   await recover();
   await heartbeat();
-  let lastCleanup=0;
+  let lastCleanup=0, idleSince=Date.now();
   console.log("Price queue worker started.");
   while(!stopping) {
     const job=await claim();
-    if (job) await processJob(job);
-    else {
+    if (job) {
+      await processJob(job);
+      idleSince=Date.now();
+    } else {
       await heartbeat();
       if(Date.now()-lastCleanup>3600000) {try {await cleanup();} catch(err){console.error("Cleanup",err.message);}lastCleanup=Date.now();}
+      if(idleExit) {
+        const {rows:[pending]}=await lock.query(`select status from ${TABLE} where status in ('uploading','queued','processing') order by sequence limit 1`);
+        if(!pending && Date.now()-idleSince>=idleExit) {
+          console.log("Queue drained; stopping finite runner.");
+          break;
+        }
+        if(pending?.status==="uploading" && Date.now()-idleSince>=blockedExit) {
+          // A lost upload must not burn the entire Actions allowance. Admin can cancel or restart.
+          console.error("Queue waiting for incomplete upload; restart after upload or cancellation.");
+          process.exitCode=1;
+          break;
+        }
+      }
       await sleep(poll);
     }
+  }
   }
 } finally {
   await aux.end();

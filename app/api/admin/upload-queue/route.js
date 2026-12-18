@@ -12,6 +12,28 @@ const ACTIVE = ["uploading", "queued", "processing", "review"];
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 function fail(error, label) { if (error) throw new Error(label + ": " + error.message); }
+// A dispatch only wakes the private operations workflow; PostgreSQL owns FIFO order.
+const DISPATCH_URL = "https://api.github.com/repos/OlkaWhite/b2bpart-ops/actions/workflows/price-import.yml/dispatches";
+async function startWorker() {
+  const token=process.env.PRICE_QUEUE_GITHUB_TOKEN;
+  if (!token) return "not_configured";
+  try {
+    const response=await fetch(DISPATCH_URL,{
+      method:"POST",cache:"no-store",signal:AbortSignal.timeout(8000),
+      headers:{Accept:"application/vnd.github+json",Authorization:`Bearer ${token}`,"X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
+      body:JSON.stringify({ref:"main",inputs:{mode:"process"}})
+    });
+    if(response.ok) return "requested";
+    console.warn("Queue dispatch rejected:",response.status);
+  } catch { console.warn("Queue dispatch failed"); }
+  return "failed";
+}
+async function wakeIfPending() {
+  const {data,error}=await db.from(TABLE).select("id").in("status",["uploading","queued","processing"]).limit(1);
+  if(error) return "failed";
+  return data?.length ? startWorker() : "not_needed";
+}
+async function queuedReply() { return reply({ok:true,dispatch:await startWorker()}); }
 function validId(id) { return typeof id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
 
 export async function GET(req) {
@@ -27,7 +49,7 @@ export async function GET(req) {
     ]);
     for (const [result, label] of [[suppliers,"Поставщики"], [jobs,"История"], [active,"Очередь"], [worker,"Состояние сервера"]]) fail(result.error, label);
     const all = new Map([...jobs.data, ...active.data].map(job => [job.id, job]));
-    return reply({ enabled: true, suppliers: suppliers.data, jobs: [...all.values()], heartbeat: worker.data?.heartbeat_at || null, maxSize: MAX_SIZE });
+    return reply({ enabled: true, suppliers: suppliers.data, jobs: [...all.values()], heartbeat: worker.data?.heartbeat_at || null, maxSize: MAX_SIZE, automaticStart: Boolean(process.env.PRICE_QUEUE_GITHUB_TOKEN) });
   } catch (error) { console.error("Queue GET", error); return reply({ error: "Не удалось прочитать очередь. Проверьте SQL-миграцию и настройки сервера." }, 500); }
 }
 
@@ -59,6 +81,7 @@ export async function POST(req) {
       }
       return reply({ id,path,token:signed.data.token });
     }
+    if (body.action === "start-worker") return reply({ok:true,dispatch:await wakeIfPending()});
     if (!validId(body.id)) return reply({ error: "Некорректный ID задания." }, 400);
     const { data: job, error: jobError } = await db.from(TABLE).select("*").eq("id",body.id).maybeSingle();
     fail(jobError,"Задание");
@@ -66,7 +89,8 @@ export async function POST(req) {
     if (body.action === "complete") {
       // Idempotent if the client lost the response to an earlier complete.
       if (job.status !== "uploading") {
-        if (["queued","processing","ok","review"].includes(job.status)) return reply({ ok:true });
+        if (job.status === "queued") return queuedReply();
+        if (["processing","ok","review"].includes(job.status)) return reply({ ok:true });
         return reply({ error:"Задание уже завершено или отменено." },409);
       }
       const filename = job.file_path.split("/").pop();
@@ -79,28 +103,29 @@ export async function POST(req) {
       if (!data) {
         const latest=await db.from(TABLE).select("status").eq("id",job.id).maybeSingle();
         fail(latest.error,"Статус");
-        if (["queued","processing","ok","review"].includes(latest.data?.status)) return reply({ok:true});
+        if (latest.data?.status === "queued") return queuedReply();
+        if (["processing","ok","review"].includes(latest.data?.status)) return reply({ok:true});
         return reply({error:"Статус изменился. Обновите страницу."},409);
       }
-      return reply({ok:true});
+      return queuedReply();
     }
     if (body.action === "cancel") {
       const { data, error } = await db.from(TABLE).update({status:"cancelled",phase:"Отменено",finished_at:new Date().toISOString()}).eq("id",job.id).in("status",["uploading","queued","review"]).select("id").maybeSingle();
       fail(error,"Отмена");
       if (!data) return reply({error:"Обработка уже началась или закончилась."},409);
-      return reply({ok:true});
+      return reply({ok:true,dispatch:await wakeIfPending()});
     }
     if (body.action === "approve" && job.status === "review") {
       const { data, error } = await db.from(TABLE).update({status:"queued",phase:"Ожидает",progress:0,allow_shrink:true,error_text:null,finished_at:null,next_attempt_at:new Date().toISOString()}).eq("id",job.id).eq("status","review").select("id").maybeSingle();
       fail(error,"Подтверждение");
       if (!data) return reply({error:"Статус изменился."},409);
-      return reply({ok:true});
+      return queuedReply();
     }
     if (body.action === "upload-error" && job.status === "uploading") {
       // An interrupted upload must not block later jobs.
       const { error } = await db.from(TABLE).update({status:"error",phase:"Ошибка передачи",error_text:"Файл не удалось передать в хранилище. Выберите его повторно.",finished_at:new Date().toISOString()}).eq("id",job.id).eq("status","uploading");
       fail(error,"Ошибка передачи");
-      return reply({ok:true});
+      return reply({ok:true,dispatch:await wakeIfPending()});
     }
     return reply({ error:"Действие недоступно для этого задания." },409);
   } catch (error) {
