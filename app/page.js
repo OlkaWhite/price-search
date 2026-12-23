@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
+import PriceHistoryDialog from "../components/PriceHistoryDialog";
 
 const PAGE_SIZE = 50;
 
@@ -24,6 +25,9 @@ export default function Page() {
   const [errorText, setErrorText] = useState("");
   const [message, setMessage] = useState("");
   const [addingKey, setAddingKey] = useState("");
+  const [historyRow, setHistoryRow] = useState(null);
+
+  useEffect(() => { setHistoryRow(null); }, [user?.id, isAdmin]);
 
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -194,7 +198,9 @@ export default function Page() {
     let req = supabase
       .from("offers_view")
       .select(
-        "id,brand,pn,name,qty,price_byn,price_rub,price_usd,supplier,pricelist_name,last_upload_at"
+        isAdmin
+          ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
+          : "id,brand,pn,name,qty,price_byn,last_upload_at"
       );
 
     req = applyTextSearch(req);
@@ -334,31 +340,13 @@ export default function Page() {
   }
 
   function getDisplayPrice(r) {
-    const quotePrice = [r.price_rub, r.price_usd].some(value =>
-      ["позапросу", "ценапозапросу", "уточнитеуменеджера", "уточняйтеуменеджера",
-        "уточнитьуменеджера", "уточнитецену", "договорная", "договорнаяцена",
-        "ценадоговорная", "договорнаястоимость", "call"].includes(
-          String(value ?? "").toLowerCase().replace(/[\s\u200b]+/g, "").replace(/[.!?;:]+$/, "")
-        )
-    );
-    // Numeric converted price takes precedence, except a zero/null quote placeholder.
-    if (quotePrice && !(Number(r.price_byn) > 0)) return "По запросу";
-    if (typeof r.price_byn === "number") {
-      return r.price_byn.toLocaleString("ru-RU", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    if (r.price_rub && String(r.price_rub).trim() !== "") {
-      return String(r.price_rub);
-    }
-
-    if (r.price_usd && String(r.price_usd).trim() !== "") {
-      return String(r.price_usd);
-    }
-
-    return "—";
+    // The column is BYN with VAT. Never fall back to wholesale RUB/USD.
+    const value = Number(r.price_byn);
+    if (!Number.isFinite(value) || value <= 0) return "По запросу";
+    return value.toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   }
 
   async function handleAddToOrder(r) {
@@ -611,7 +599,28 @@ export default function Page() {
                     <td style={pnCellStyle}>{r.pn || "—"}</td>
                     <td style={nameCellStyle}>{r.name || "—"}</td>
                     <td style={qtyCellStyle}>{r.qty ?? "—"}</td>
-                    <td style={priceCellStyle}>{getDisplayPrice(r)}</td>
+                    <td style={priceCellStyle}>
+                      <div>{getDisplayPrice(r)}</div>
+                      <button
+                        type="button"
+                        onClick={() => user ? setHistoryRow(r) : router.push("/login")}
+                        disabled={!r.id}
+                        aria-label={`История цен ${r.brand || ""} ${r.pn || ""}`}
+                        title={user ? "История цен за 6 месяцев" : "Войдите, чтобы посмотреть историю цен"}
+                        style={{
+                          display: "inline-flex", alignItems: "center", gap: 5,
+                          marginTop: 6, padding: "4px 8px", fontSize: 11,
+                          fontWeight: 600, color: "#1d4ed8", background: "#eff6ff",
+                          border: "1px solid #bfdbfe", borderRadius: 7,
+                          cursor: r.id ? "pointer" : "default"
+                        }}
+                      >
+                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                          <path d="M2 2v12h12M4 10l3-3 3 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        История
+                      </button>
+                    </td>
                     <td style={dateCellStyle}>{formatUpdateDate(r.last_upload_at)}</td>
 
                     {user ? (
@@ -688,6 +697,10 @@ export default function Page() {
             {loadingMore ? "Загружаю..." : "Загрузить еще"}
           </button>
         </div>
+      )}
+
+      {user && historyRow && (
+        <PriceHistoryDialog key={`${user.id}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />
       )}
 
       {showScrollTop && (
