@@ -30,12 +30,14 @@ declare
     v_admin boolean;
     v_result jsonb;
 begin
+    -- Public search already exposes sale BYN. Anonymous and authenticated
+    -- callers get the same public history. Only a verified authenticated
+    -- administrator may receive supplier details.
     -- Do not use current_user / can_view_supplier_data() here:
     -- SECURITY DEFINER executes with the owner's database privileges.
-    if auth.uid() is null then
-        raise exception 'Authentication required' using errcode = '42501';
-    end if;
-    v_admin := coalesce(public.is_current_user_admin(), false);
+    v_admin := coalesce(auth.jwt()->>'role' = 'authenticated', false)
+        and auth.uid() is not null
+        and coalesce(public.is_current_user_admin(), false);
 
     v_start := case p_period
         when '7d' then v_end - interval '7 days'
@@ -271,7 +273,7 @@ $function$;
 revoke all on function public.price_history_for_offer(bigint, text)
 from public, anon, authenticated;
 grant execute on function public.price_history_for_offer(bigint, text)
-to authenticated;
+to anon, authenticated;
 
 notify pgrst, 'reload schema';
 

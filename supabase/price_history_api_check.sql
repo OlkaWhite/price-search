@@ -26,8 +26,8 @@ begin
     if v_client is null or v_admin is null or v_offer is null then
         raise exception 'Missing test profile / DEPO item';
     end if;
-    if has_function_privilege('anon', 'public.price_history_for_offer(bigint,text)', 'EXECUTE') then
-        raise exception 'FAILED: public history execution';
+    if not has_function_privilege('anon', 'public.price_history_for_offer(bigint,text)', 'EXECUTE') then
+        raise exception 'FAILED: guest history execution';
     end if;
 
     perform set_config('request.jwt.claim.sub', v_client::text, true);
@@ -60,8 +60,19 @@ begin
         raise exception 'FAILED: admin history data';
     end if;
     reset role;
+
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+    set local role anon;
+    v_json := public.price_history_for_offer(v_offer,'30d');
+    if v_json is null
+       or (v_json - array['from','to','period','comparison_enabled','resolution','points']) <> '{}'::jsonb
+       or v_json->'points' is distinct from v_client_points then
+        raise exception 'FAILED: guest history data';
+    end if;
+    reset role;
 end;
 $$;
 rollback;
 
-select 'PASSED: client / admin history API' as result;
+select 'PASSED: guest / client / admin history API' as result;

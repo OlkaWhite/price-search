@@ -262,7 +262,7 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
         if (cancelled) return;
         console.warn("Price history request failed:", e?.code || "request");
         setErrorText(e?.code === "P0002" ? "Прайс обновился. Закройте окно и выполните поиск заново."
-          : e?.code === "42501" ? "Войдите в аккаунт, чтобы посмотреть историю."
+          : e?.code === "42501" ? "Доступ к истории цен временно ограничен."
           : "Не удалось получить историю цен. Попробуйте ещё раз.");
       } finally {
         if (!cancelled) setLoading(false);

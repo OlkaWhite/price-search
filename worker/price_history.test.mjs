@@ -17,6 +17,9 @@ test("price history: permissions, historical rates, variant matching and availab
       create function auth.uid() returns uuid language sql stable as $$
         select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
       $$;
+      create function auth.jwt() returns jsonb language sql stable as $$
+        select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
+      $$;
       create table public.profiles(id uuid primary key, role text);
       insert into public.profiles values ('${CLIENT}', 'client'), ('${ADMIN}', 'admin');
       create function public.is_current_user_admin() returns boolean language sql security definer as $$
@@ -76,6 +79,7 @@ test("price history: permissions, historical rates, variant matching and availab
     async function run(offer, period, role, uid) {
       await db.exec("reset role");
       await db.query("select set_config('request.jwt.claim.sub',$1,false)", [uid || ""]);
+      await db.query("select set_config('request.jwt.claims',$1,false)", [JSON.stringify({role, ...(uid ? {sub:uid} : {})})]);
       await db.exec("set role " + role);
       const { rows } = await db.query("select public.price_history_for_offer($1,$2) as result", [offer,period]);
       return rows[0].result;
@@ -108,8 +112,16 @@ test("price history: permissions, historical rates, variant matching and availab
     const quote = await run(55, "30d", "authenticated", CLIENT);
     assert.equal(quote.points.at(-1).selected_byn, null, "zero is not a real sale price");
 
-    await assert.rejects(run(11, "30d", "anon", ""), /permission denied/);
-    await assert.rejects(run(11, "30d", "authenticated", ""), /Authentication required/);
+    const guest = await run(11, "30d", "anon", "");
+    assert.deepEqual(Object.keys(guest).sort(), Object.keys(result).sort());
+    assert.deepEqual(guest.points.map(p => [p.selected_byn, p.minimum_byn]),
+      result.points.map(p => [p.selected_byn, p.minimum_byn]));
+    // Defense in depth: even an anonymized test claim with an admin UID
+    // must not receive supplier data unless the JWT database role is authenticated.
+    const anonWithAdminId = await run(11, "30d", "anon", ADMIN);
+    assert.equal("admin_series" in anonWithAdminId, false);
+    const noUid = await run(11, "30d", "authenticated", "");
+    assert.equal("admin_series" in noUid, false);
     await assert.rejects(run(11, "1y", "authenticated", CLIENT), /Invalid history period/);
     await assert.rejects(run(9999, "7d", "authenticated", CLIENT), /Offer not found/);
 

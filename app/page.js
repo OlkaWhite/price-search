@@ -603,10 +603,10 @@ export default function Page() {
                       <div>{getDisplayPrice(r)}</div>
                       <button
                         type="button"
-                        onClick={() => user ? setHistoryRow(r) : router.push("/login")}
+                        onClick={() => setHistoryRow(r)}
                         disabled={!r.id}
                         aria-label={`История цен ${r.brand || ""} ${r.pn || ""}`}
-                        title={user ? "История цен за 6 месяцев" : "Войдите, чтобы посмотреть историю цен"}
+                        title="История цен за 6 месяцев"
                         style={{
                           display: "inline-flex", alignItems: "center", gap: 5,
                           marginTop: 6, padding: "4px 8px", fontSize: 11,
@@ -699,8 +699,8 @@ export default function Page() {
         </div>
       )}
 
-      {user && historyRow && (
-        <PriceHistoryDialog key={`${user.id}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />
+      {historyRow && (
+        <PriceHistoryDialog key={`${user?.id || "guest"}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />
       )}
 
       {showScrollTop && (
