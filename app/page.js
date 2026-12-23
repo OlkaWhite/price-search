@@ -26,6 +26,7 @@ export default function Page() {
   const [message, setMessage] = useState("");
   const [addingKey, setAddingKey] = useState("");
   const [historyRow, setHistoryRow] = useState(null);
+  const [analysisNotice, setAnalysisNotice] = useState("");
 
   useEffect(() => { setHistoryRow(null); }, [user?.id, isAdmin]);
 
@@ -85,6 +86,20 @@ export default function Page() {
     return canSearch ? searchBrands : brands;
   }, [canSearch, searchBrands, brands]);
 
+  // Protect against duplicate rows caused by a price-list refresh between pages.
+  const primaryAnalysisIndices = useMemo(() => {
+    const byPn = new Map();
+    rows.forEach((row, index) => {
+      if (!row.analysis_primary) return;
+      const pn = String(row.pn ?? "").trim().toLowerCase();
+      const previous = byPn.get(pn);
+      if (previous === undefined || Number(row.price_byn) < Number(rows[previous].price_byn)) {
+        byPn.set(pn, index);
+      }
+    });
+    return new Set(byPn.values());
+  }, [rows]);
+
   function escapeForOr(value) {
     return value
       .replace(/\\/g, "\\\\")
@@ -128,6 +143,7 @@ export default function Page() {
   }
 
   function resetSearchState() {
+    setAnalysisNotice("");
     setLoading(false);
     setLoadingMore(false);
     setLoadingBrands(false);
@@ -209,7 +225,8 @@ export default function Page() {
       req = req.eq("brand", brand);
     }
 
-    req = req.order("price_byn", { ascending: true, nullsFirst: false });
+    req = req.order("price_byn", { ascending: true, nullsFirst: false })
+      .order("id", { ascending: true });
 
     return req;
   }
@@ -267,11 +284,34 @@ export default function Page() {
       if (error) throw error;
 
       const incoming = data || [];
+      let primaryIds = new Set();
+
+      if (incoming.length) {
+        try {
+          const { data: ids, error: analysisError } = await supabase.rpc(
+            "price_analysis_primary_offers",
+            { p_offer_ids: incoming.map(r => String(r.id)) }
+          );
+          if (analysisError) throw analysisError;
+          primaryIds = new Set((Array.isArray(ids) ? ids : []).map(String));
+          if (reset) setAnalysisNotice("");
+        } catch (e) {
+          // A temporary analytics failure must not break the product search.
+          console.warn("Price analysis lookup failed:", e?.code || "request");
+          setAnalysisNotice("Анализ цен временно недоступен. Поиск товаров работает.");
+        }
+      } else if (reset) {
+        setAnalysisNotice("");
+      }
+
+      const annotated = incoming.map(r => ({
+        ...r, analysis_primary: primaryIds.has(String(r.id))
+      }));
 
       if (reset) {
-        setRows(incoming);
+        setRows(annotated);
       } else {
-        setRows((prev) => [...prev, ...incoming]);
+        setRows((prev) => [...prev, ...annotated]);
       }
 
       setPage(nextPage);
@@ -464,6 +504,7 @@ export default function Page() {
       }}
     >
       {message && <div style={successBoxStyle}>{message}</div>}
+      {analysisNotice && <div role="status" style={{ color: "#64748b", fontSize: 13, marginBottom: 8 }}>{analysisNotice}</div>}
       {errorText && rows.length > 0 && <div style={errorBoxStyle}>{errorText}</div>}
 
       <div style={searchHeroStyle}>
@@ -601,12 +642,12 @@ export default function Page() {
                     <td style={qtyCellStyle}>{r.qty ?? "—"}</td>
                     <td style={priceCellStyle}>
                       <div>{getDisplayPrice(r)}</div>
-                      <button
+                      {primaryAnalysisIndices.has(idx) && <button
                         type="button"
                         onClick={() => setHistoryRow(r)}
                         disabled={!r.id}
-                        aria-label={`История цен ${r.brand || ""} ${r.pn || ""}`}
-                        title="История цен за 6 месяцев"
+                        aria-label={`Анализ цены ${r.pn || ""}`}
+                        title="Анализ цены по P/N за 6 месяцев"
                         style={{
                           display: "inline-flex", alignItems: "center", gap: 5,
                           marginTop: 6, padding: "4px 8px", fontSize: 11,
@@ -618,8 +659,8 @@ export default function Page() {
                         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                           <path d="M2 2v12h12M4 10l3-3 3 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
-                        История
-                      </button>
+                        Анализ цены
+                      </button>}
                     </td>
                     <td style={dateCellStyle}>{formatUpdateDate(r.last_upload_at)}</td>
 

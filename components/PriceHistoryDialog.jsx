@@ -147,20 +147,38 @@ function HistoryChart({ series, unit }) {
   );
 }
 
-function Summary({ label, points, field }) {
-  const valid = points.map(p => numeric(p[field])).filter(v => v !== null);
-  const first = valid[0];
-  const last = numeric(points.at(-1)?.[field]);
-  const change = first > 0 && last !== null ? 100 * (last - first) / first : null;
+function Metric({ label, value, accent = false }) {
   return (
-    <div style={{ flex: "1 1 200px", border: "1px solid #e5e7eb", padding: "12px 14px", borderRadius: 12 }}>
+    <div style={{ flex: "1 1 190px", border: "1px solid #e5e7eb", padding: "12px 14px", borderRadius: 12 }}>
       <div style={{ fontSize: 13, color: "#64748b" }}>{label}</div>
-      <div style={{ margin: "5px 0", fontSize: 21, fontWeight: 700 }}>{last === null ? "По запросу / нет данных" : money(last) + " BYN"}</div>
-      <div style={{ color: change === null ? "#64748b" : change > 0 ? "#b45309" : change < 0 ? "#0f766e" : "#64748b", fontSize: 12 }}>
-        {change === null ? "Изменение не рассчитано" : (change > 0 ? "+" : "") + change.toFixed(2).replace(".", ",") + "% за доступный период"}
+      <div style={{ margin: "5px 0", fontSize: 21, fontWeight: 700, color: accent ? "#0f766e" : "#111827" }}>
+        {numeric(value) === null ? "—" : money(value) + " BYN"}
       </div>
     </div>
   );
+}
+
+// Average across available offer groups at each time, weighted by the
+// length of time that average held. Unobserved and unavailable periods
+// do not count as zero. On daily resolution this is an approximation.
+function periodMetrics(points) {
+  const values = points.map(p => numeric(p.minimum_byn)).filter(v => v !== null);
+  let duration = 0, weighted = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const average = numeric(points[i].average_byn);
+    const delta = Date.parse(points[i + 1].at) - Date.parse(points[i].at);
+    if (average !== null && Number.isFinite(delta) && delta > 0) {
+      weighted += average * delta;
+      duration += delta;
+    }
+  }
+  const first = values[0], last = numeric(points.at(-1)?.minimum_byn);
+  const knownAverage = points.map(p => numeric(p.average_byn)).filter(v => v !== null);
+  return {
+    minimum: values.length ? Math.min(...values) : null,
+    average: duration > 0 ? weighted / duration : knownAverage.at(-1) ?? null,
+    change: first > 0 && last !== null ? 100 * (last - first) / first : null
+  };
 }
 
 function AdminHistory({ list }) {
@@ -256,7 +274,7 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
         });
         if (error) throw error;
         if (cancelled) return;
-        if (!data || !Array.isArray(data.points)) throw new Error("Invalid response");
+        if (!data || !Array.isArray(data.points) || !data.current) throw new Error("Invalid response");
         setResult(data);
       } catch (e) {
         if (cancelled) return;
@@ -273,10 +291,12 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
   }, [row.id, period, request]);
 
   const points = result?.points || [];
-  const comparison = result?.comparison_enabled === true;
+  const current = result?.current || {};
+  const metrics = periodMetrics(points);
   const series = [
-    { key: "chosen", color: COLORS[0], label: "Выбранное предложение", points: points.map(p => ({ at: p.at, value: p.selected_byn })) },
-    ...(comparison ? [{ key: "minimum", color: COLORS[1], dashed: true, label: "Минимум сопоставимых предложений", points: points.map(p => ({ at: p.at, value: p.minimum_byn })) }] : [])
+    { key: "minimum", color: "#0f8b70", label: "Минимальная", points: points.map(p => ({ at: p.at, value: p.minimum_byn })) },
+    { key: "average", color: "#2563eb", dashed: true, label: "Средняя", points: points.map(p => ({ at: p.at, value: p.average_byn })) },
+    { key: "maximum", color: "#d97706", label: "Максимальная", points: points.map(p => ({ at: p.at, value: p.maximum_byn })) }
   ];
 
   return (
@@ -287,37 +307,42 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
       <div style={{ padding: 20 }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div style={{ minWidth: 0 }}>
-            <h2 id="price-history-title" style={{ margin: 0, fontSize: 21 }}>История цен</h2>
-            <div style={{ fontWeight: 600, fontSize: 14, marginTop: 7, overflowWrap: "anywhere" }}>{row.brand} · {row.pn}</div>
-            <div style={{ fontSize: 13, color: "#64748b", marginTop: 4, overflowWrap: "anywhere" }}>{row.name}</div>
+            <h2 id="price-history-title" style={{ margin: 0, fontSize: 21 }}>Анализ цены</h2>
+            <div style={{ fontWeight: 600, fontSize: 14, marginTop: 7, overflowWrap: "anywhere" }}>P/N: {row.pn}</div>
+            <div style={{ fontSize: 13, color: "#64748b", marginTop: 4, overflowWrap: "anywhere" }}>{row.name} <span style={{ fontSize: 11 }}>(описание лучшего предложения)</span></div>
           </div>
-          <button autoFocus type="button" onClick={onClose} aria-label="Закрыть историю цен" style={{ ...button, fontSize: 19, padding: "3px 11px" }}>×</button>
+          <button autoFocus type="button" onClick={onClose} aria-label="Закрыть анализ цены" style={{ ...button, fontSize: 19, padding: "3px 11px" }}>×</button>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "18px 0 14px" }}>
           {PERIODS.map(([id, label]) => <button key={id} type="button" onClick={() => setPeriod(id)} aria-pressed={period === id}
             style={{ ...button, background: period === id ? "#111827" : "#fff", color: period === id ? "#fff" : "#111827" }}>{label}</button>)}
         </div>
-        {loading ? <div role="status" style={{ padding: 30, textAlign: "center", color: "#64748b" }}>Загружаем историю цен…</div>
+        {loading ? <div role="status" style={{ padding: 30, textAlign: "center", color: "#64748b" }}>Загружаем анализ цены…</div>
           : errorText ? <div role="alert" style={panel}><div>{errorText}</div><button style={{ ...button, marginTop: 10 }} onClick={() => setRequest(n => n + 1)} type="button">Повторить</button></div>
-          : !points.length ? <div style={panel}>История по этой позиции пока не накоплена. Она появится после записи следующих данных.</div>
           : <>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Summary label="Выбранное предложение" points={points} field="selected_byn" />
-              {comparison && <Summary label="Минимальная сопоставимая цена" points={points} field="minimum_byn" />}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
+              <Metric label="Лучшая цена сейчас" value={current.minimum_byn} accent />
+              <Metric label="Максимальная сейчас" value={current.maximum_byn} />
+              <Metric label="Минимум за период" value={metrics.minimum} />
+              <Metric label="Средняя за период" value={metrics.average} />
             </div>
             <section style={panel}>
-              <h3 style={{ fontSize: 15, margin: "0 0 10px" }}>Динамика цены · BYN с НДС</h3>
-              <HistoryChart series={series} unit="BYN" />
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                <h3 style={{ fontSize: 15, margin: 0 }}>Динамика цены · BYN с НДС</h3>
+                {metrics.change !== null && <span style={{ fontSize: 12, color: metrics.change < 0 ? "#0f766e" : metrics.change > 0 ? "#b45309" : "#64748b", fontWeight: 600 }}>
+                  Изменение минимума: {metrics.change > 0 ? "+" : ""}{metrics.change.toFixed(2).replace(".", ",")}%
+                </span>}
+              </div>
+              {points.length ? <HistoryChart series={series} unit="BYN" /> : <div style={{ padding: 18, color: "#64748b" }}>История по P/N пока не накоплена.</div>}
               <p style={{ color: "#64748b", fontSize: 12, margin: "10px 0 0" }}>
-                {result.resolution === "daily" ? "Из-за большого числа изменений показаны дневные срезы. " : ""}Данные за доступный период. Сравнение только по совпадающим бренду, P/N и названию; одинаковые строки одного прайса сгруппированы по минимальной цене. Отсутствие цены не считается нулём.
-                {!comparison && " Для этой позиции надёжное сравнение с другими предложениями недоступно."}
+                {result.resolution === "daily" ? "При большом числе изменений показаны дневные срезы. " : ""}Сравнение по совпадающему P/N. Названия и бренды могут различаться; одинаковые строки одного прайса сгруппированы по минимальной цене. Средняя за период взвешена по времени наблюдения. Отсутствие цены не считается нулём.
               </p>
               <details style={{ marginTop: 10, fontSize: 13 }}>
                 <summary style={{ cursor: "pointer", fontWeight: 600 }}>Цены по датам</summary>
                 <div style={{ maxHeight: 260, overflow: "auto", marginTop: 8 }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-                    <thead><tr><th style={th}>Дата</th><th style={th}>Выбранная, BYN</th>{comparison && <th style={th}>Минимальная, BYN</th>}</tr></thead>
-                    <tbody>{[...points].reverse().map(p => <tr key={p.at}><td style={td}>{formatDate(p.at)}</td><td style={td}>{money(p.selected_byn)}</td>{comparison && <td style={td}>{money(p.minimum_byn)}</td>}</tr>)}</tbody>
+                    <thead><tr><th style={th}>Дата</th><th style={th}>Минимальная, BYN</th><th style={th}>Средняя, BYN</th><th style={th}>Максимальная, BYN</th></tr></thead>
+                    <tbody>{[...points].reverse().map(p => <tr key={p.at}><td style={td}>{formatDate(p.at)}</td><td style={td}>{money(p.minimum_byn)}</td><td style={td}>{money(p.average_byn)}</td><td style={td}>{money(p.maximum_byn)}</td></tr>)}</tbody>
                   </table>
                 </div>
               </details>

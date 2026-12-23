@@ -9,6 +9,80 @@ from public, anon, authenticated;
 create index if not exists history_products_pn_normalized_idx
 on public.history_products ((lower(btrim(pn))));
 
+-- The current-price lookup must not scan the full offers table for each row.
+create index if not exists offers_price_analysis_pn_idx
+on public.offers ((lower(btrim(pn))));
+
+-- Normalize only case and outer spaces; exclude known placeholder/fallback P/Ns.
+-- Brand is used solely to recognize the existing brand-as-P/N fallback.
+create or replace function public.price_analysis_valid_pn(p_pn text, p_brand text)
+returns boolean
+language sql
+immutable
+set search_path = pg_catalog, public
+as $$
+    select lower(btrim(coalesce(p_pn, ''))) not in (
+        '', '-', '—', 'n/a', 'na', 'n/a.', 'none', 'null',
+        'unknown', 'без артикула', 'нет', 'не указан',
+        'не указано', '(пусто)', 'пусто', '0'
+    )
+    and lower(btrim(coalesce(p_pn, ''))) <> lower(btrim(coalesce(p_brand, '')))
+$$;
+revoke all on function public.price_analysis_valid_pn(text, text)
+from public, anon, authenticated;
+
+-- One globally cheapest positive-price row per valid P/N, even when the
+-- cheapest row is absent from the currently displayed search page.
+-- Ties use the smallest offer ID. No supplier data is returned.
+create or replace function public.price_analysis_primary_offers(p_offer_ids bigint[])
+returns bigint[]
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+    v_result bigint[];
+begin
+    if coalesce(cardinality(p_offer_ids), 0) > 100 then
+        raise exception 'Too many offers in request' using errcode = '22023';
+    end if;
+
+    with requested_pns as (
+        select distinct lower(btrim(o.pn)) as pn
+        from public.offers o
+        join public.offers_view v on v.id = o.id
+        where o.id = any(p_offer_ids)
+          and v.price_byn > 0
+          and public.price_analysis_valid_pn(o.pn, o.brand)
+    ),
+    winners as (
+        select best.id
+        from requested_pns p
+        cross join lateral (
+            select o.id
+            from public.offers o
+            join public.offers_view v on v.id = o.id
+            where lower(btrim(o.pn)) = p.pn
+              and public.price_analysis_valid_pn(o.pn, o.brand)
+              and v.price_byn > 0
+            order by v.price_byn asc, o.id asc
+            limit 1
+        ) best
+    )
+    select coalesce(array_agg(id order by id), '{}'::bigint[])
+    into v_result
+    from winners
+    where id = any(p_offer_ids);
+
+    return v_result;
+end;
+$$;
+revoke all on function public.price_analysis_primary_offers(bigint[])
+from public, anon, authenticated;
+grant execute on function public.price_analysis_primary_offers(bigint[])
+to anon, authenticated;
+
 create or replace function public.price_history_for_offer(
     p_offer_id bigint,
     p_period text default '30d'
@@ -25,7 +99,6 @@ declare
     v_key uuid;
     v_brand text;
     v_pn text;
-    v_name text;
     v_compare boolean;
     v_admin boolean;
     v_result jsonb;
@@ -59,10 +132,9 @@ begin
             lower(btrim(coalesce(o.pn, ''))) || '|' ||
             lower(regexp_replace(btrim(coalesce(o.name, '')), '[[:space:]]+', ' ', 'g'))
         )::uuid,
-        lower(btrim(coalesce(v.brand, ''))),
-        lower(btrim(coalesce(o.pn, ''))),
-        lower(regexp_replace(btrim(coalesce(o.name, '')), '[[:space:]]+', ' ', 'g'))
-    into v_key, v_brand, v_pn, v_name
+        lower(btrim(coalesce(o.brand, ''))),
+        lower(btrim(coalesce(o.pn, '')))
+    into v_key, v_brand, v_pn
     from public.offers o
     join public.offers_view v on v.id = o.id
     where o.id = p_offer_id
@@ -72,22 +144,8 @@ begin
         raise exception 'Offer not found; refresh search' using errcode = 'P0002';
     end if;
 
-    -- Conservative match: exact PN, canonical brand, and normalized name.
-    -- Unknown brands and fallback article numbers must not be used to
-    -- compare different products. A selected group can still show its own history.
-    v_compare := v_brand <> v_pn
-        and v_brand not in (
-            '', '-', '—', 'n/a', 'na', 'none', 'null', 'unknown',
-            'noname', 'no name', 'без бренда', 'неизвестно',
-            'нет', 'не указан', 'не указано', '(пусто)', 'пусто',
-            'прочее', 'other', 'brand'
-        )
-        and v_pn not in (
-            '', '-', '—', 'n/a', 'na', 'n/a.', 'none', 'null',
-            'unknown', 'без артикула', 'нет', 'не указан',
-            'не указано', '(пусто)', 'пусто', '0'
-        )
-        and v_name <> '' and v_name <> v_pn;
+    -- The configured comparison identity is P/N only.
+    v_compare := public.price_analysis_valid_pn(v_pn, v_brand);
 
     with candidates as materialized (
         select hp.product_id, hp.pricelist_id, hp.offer_key
@@ -98,12 +156,31 @@ begin
 
         select hp.product_id, hp.pricelist_id, hp.offer_key
         from public.history_products hp
-        left join public.brand_aliases ba
-            on lower(btrim(hp.brand)) = ba.alias
         where v_compare
           and lower(btrim(hp.pn)) = v_pn
-          and lower(btrim(coalesce(ba.canonical_brand, hp.brand))) = v_brand
-          and lower(regexp_replace(btrim(coalesce(hp.name, '')), '[[:space:]]+', ' ', 'g')) = v_name
+          and public.price_analysis_valid_pn(hp.pn, hp.brand)
+    ),
+    -- Current metrics come from the live search view, not an extrapolation
+    -- of history. Apply the same existing exact-duplicate grouping as capture.
+    current_groups as (
+        select min(v.price_byn) as sale_byn
+        from public.offers o
+        join public.offers_view v on v.id = o.id
+        where v.price_byn > 0
+          and ((v_compare and lower(btrim(o.pn)) = v_pn
+                and public.price_analysis_valid_pn(o.pn, o.brand))
+               or (not v_compare and o.id = p_offer_id))
+        group by o.pricelist_id, lower(btrim(coalesce(o.brand, ''))),
+            lower(btrim(coalesce(o.pn, ''))),
+            lower(regexp_replace(btrim(coalesce(o.name, '')), '[[:space:]]+', ' ', 'g'))
+    ),
+    current_summary as (
+        select jsonb_build_object(
+            'minimum_byn', min(sale_byn),
+            'average_byn', round(avg(sale_byn), 2),
+            'maximum_byn', max(sale_byn)
+        ) as metrics
+        from current_groups
     ),
     supplier_ids as materialized (
         select distinct pricelist_id from candidates
@@ -186,29 +263,32 @@ begin
         where observed_at is not null
     ),
     customer_values as (
-        select ts,
-            max(sale_byn) filter (where offer_key = v_key) as selected_byn,
-            case when v_compare then min(sale_byn) end as minimum_byn
+        select ts, min(sale_byn) as minimum_byn,
+            round(avg(sale_byn), 2) as average_byn,
+            max(sale_byn) as maximum_byn
         from valued
         group by ts
     ),
     customer_changes as (
         select *,
             row_number() over (order by ts) as rn,
-            lag(selected_byn) over (order by ts) as prev_selected,
-            lag(minimum_byn) over (order by ts) as prev_minimum
+            lag(minimum_byn) over (order by ts) as prev_minimum,
+            lag(average_byn) over (order by ts) as prev_average,
+            lag(maximum_byn) over (order by ts) as prev_maximum
         from customer_values
     ),
     customer_points as (
         select coalesce(jsonb_agg(jsonb_build_object(
             'at', ts,
-            'selected_byn', selected_byn,
-            'minimum_byn', minimum_byn
+            'minimum_byn', minimum_byn,
+            'average_byn', average_byn,
+            'maximum_byn', maximum_byn
         ) order by ts), '[]'::jsonb) as points
         from customer_changes
         where rn = 1 or ts = v_end
-           or selected_byn is distinct from prev_selected
            or minimum_byn is distinct from prev_minimum
+           or average_byn is distinct from prev_average
+           or maximum_byn is distinct from prev_maximum
     ),
     admin_changes as (
         select *,
@@ -248,6 +328,7 @@ begin
         'to', v_end,
         'comparison_enabled', v_compare,
         'resolution', (select mode from resolution),
+        'current', (select metrics from current_summary),
         'points', customer_points.points
     ) ||
     case when v_admin then jsonb_build_object(

@@ -6,7 +6,7 @@ import { PGlite } from "@electric-sql/pglite";
 const CLIENT = "00000000-0000-0000-0000-000000000001";
 const ADMIN = "00000000-0000-0000-0000-000000000002";
 
-test("price history: permissions, historical rates, variant matching and availability", async () => {
+test("price history: permissions, historical rates, PN grouping, cheapest offer and availability", async () => {
   const db = new PGlite();
   try {
     await db.exec(`
@@ -26,19 +26,22 @@ test("price history: permissions, historical rates, variant matching and availab
         select exists(select 1 from public.profiles where id=auth.uid() and role='admin')
       $$;
       create table public.pricelists(id bigint primary key, name text, supplier text);
-      insert into public.pricelists values(1,'Supplier A','A'),(2,'Supplier B','B'),(3,'Other variant','C');
+      insert into public.pricelists values(1,'Supplier A','A'),(2,'Supplier B','B'),(3,'Different brand / description','C');
       create table public.offers(id bigint primary key, pricelist_id bigint, brand text, pn text, name text);
       insert into public.offers values
         (11,1,'ACME','PN-001','16 GB RAM'),
         (22,2,'Acme alias','pn-001','16  GB RAM'),
-        (33,3,'ACME','PN-001','32 GB RAM'),
+        (33,3,'Other brand',' PN-001 ','32 GB RAM'),
         (44,1,'NoName','N/A','Unidentified item'),
-        (55,1,'ACME','PN-005','Quote item');
+        (55,1,'ACME','PN-005','Quote item'),
+        (66,3,'PN-001','PN-001','Fallback brand as PN');
       create table public.brand_aliases(alias text, canonical_brand text);
       insert into public.brand_aliases values ('acme alias', 'ACME');
       create view public.offers_view as
-        select o.id, coalesce(b.canonical_brand, o.brand) as brand, 400::numeric as price_byn
-        from public.offers o left join public.brand_aliases b on lower(btrim(o.brand)) = b.alias;
+        select o.id, coalesce(b.canonical_brand, o.brand) as brand,
+           case o.id when 11 then 600 when 33 then 600 when 44 then .5 when 55 then 0 when 66 then 1 else 350 end::numeric as price_byn
+        from public.offers o left join public.brand_aliases b on lower(btrim(o.brand)) = b.alias
+        where o.id <> 22;
       create table public.history_products(
         product_id integer generated always as identity primary key,
         pricelist_id bigint not null, brand text not null, pn text not null, name text, offer_key uuid unique not null
@@ -67,12 +70,13 @@ test("price history: permissions, historical rates, variant matching and availab
       insert into public.history_prices values
         (1,now()-interval '10 days',null,100,400,'1',true),
         (2,now()-interval '10 days',7000,null,350,'1',true),
-        (3,now()-interval '10 days',1,null,.05,'1',true),
+        (3,now()-interval '10 days',12000,null,600,'1',true),
         (1,now()-interval '5 days',null,120,480,'1',true),
         (2,now()-interval '4 days',null,null,null,null,false),
         (2,now()-interval '2 days',6000,null,300,'2',true),
         (4,now()-interval '2 days',10,null,.5,'1',true),
-        (5,now()-interval '2 days',0,null,0,'1',true);
+        (5,now()-interval '2 days',0,null,0,'1',true),
+        (6,now()-interval '2 days',20,null,1,'1',true);
     `);
     await db.exec(await readFile(new URL("../supabase/price_history_api.sql", import.meta.url), "utf8"));
 
@@ -86,20 +90,29 @@ test("price history: permissions, historical rates, variant matching and availab
     }
 
     const result = await run(11, "30d", "authenticated", CLIENT);
-    assert.deepEqual(Object.keys(result).sort(), ["comparison_enabled","from","period","points","resolution","to"]);
+    assert.deepEqual(Object.keys(result).sort(), ["comparison_enabled","current","from","period","points","resolution","to"]);
     assert.equal(result.comparison_enabled, true);
     assert.equal(result.resolution, "events");
-    assert.deepEqual(result.points.map(p => [p.selected_byn, p.minimum_byn]), [
-      [400,350], [480,350], [480,480], [600,600], [600,300], [600,600], [600,600]
+    assert.deepEqual(result.points.map(p => [p.minimum_byn, p.average_byn, p.maximum_byn]), [
+      [350,450,600], [350,476.67,600], [480,540,600], [600,600,600], [300,500,600], [600,600,600], [600,600,600]
     ]);
+    assert.deepEqual(result.current, {minimum_byn:600,average_byn:600,maximum_byn:600});
+    const samePN = await run(33, "30d", "authenticated", CLIENT);
+    assert.deepEqual(samePN.points.map(p => [p.minimum_byn,p.average_byn,p.maximum_byn]),
+      result.points.map(p => [p.minimum_byn,p.average_byn,p.maximum_byn]));
+    // Tie (11 and 33 are both 600), fallback brand-as-PN and quote/invalid PNs.
+    const { rows: primary } = await db.query("select public.price_analysis_primary_offers(array[11,33,44,55,66]::bigint[]) as ids");
+    assert.deepEqual(primary[0].ids.map(Number), [11]);
+    const { rows: filtered } = await db.query("select public.price_analysis_primary_offers(array[33]::bigint[]) as ids");
+    assert.deepEqual(filtered[0].ids, [], "winning offer outside current page must not be replaced");
     assert.ok(Date.parse(result.points[0].at) > Date.parse(result.from), "must not invent pre-observation history");
-    for (const point of result.points) assert.deepEqual(Object.keys(point).sort(), ["at","minimum_byn","selected_byn"]);
+    for (const point of result.points) assert.deepEqual(Object.keys(point).sort(), ["at","average_byn","maximum_byn","minimum_byn"]);
     const shortPeriod = await run(11, "7d", "authenticated", CLIENT);
     assert.equal(shortPeriod.points[0].at, shortPeriod.from, "carry forward last known price at period boundary");
-    assert.equal(shortPeriod.points[0].selected_byn, 400);
+    assert.equal(shortPeriod.points[0].minimum_byn, 350);
 
     const admin = await run(11, "30d", "authenticated", ADMIN);
-    assert.equal(admin.admin_series.length, 2, "different variant must not match");
+    assert.equal(admin.admin_series.length, 3, "different brand and name must match same valid PN, fallback excluded");
     assert.equal(admin.admin_series[0].supplier, "Supplier A");
     assert.equal(admin.admin_series[0].selected, true);
     assert.equal(admin.admin_series[0].points.at(-1).price_usd, 120);
@@ -108,14 +121,14 @@ test("price history: permissions, historical rates, variant matching and availab
 
     const unknown = await run(44, "6m", "authenticated", CLIENT);
     assert.equal(unknown.comparison_enabled, false);
-    assert.equal(unknown.points.at(-1).minimum_byn, null);
+    assert.equal(unknown.points.at(-1).minimum_byn, .63);
     const quote = await run(55, "30d", "authenticated", CLIENT);
-    assert.equal(quote.points.at(-1).selected_byn, null, "zero is not a real sale price");
+    assert.equal(quote.points.at(-1).minimum_byn, null, "zero is not a real sale price");
 
     const guest = await run(11, "30d", "anon", "");
     assert.deepEqual(Object.keys(guest).sort(), Object.keys(result).sort());
-    assert.deepEqual(guest.points.map(p => [p.selected_byn, p.minimum_byn]),
-      result.points.map(p => [p.selected_byn, p.minimum_byn]));
+    assert.deepEqual(guest.points.map(p => [p.minimum_byn,p.average_byn,p.maximum_byn]),
+      result.points.map(p => [p.minimum_byn,p.average_byn,p.maximum_byn]));
     // Defense in depth: even an anonymized test claim with an admin UID
     // must not receive supplier data unless the JWT database role is authenticated.
     const anonWithAdminId = await run(11, "30d", "anon", ADMIN);
