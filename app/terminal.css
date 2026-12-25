@@ -238,3 +238,7 @@
 .terminal-qty-legend { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
 .terminal-qty-legend .terminal-qty { padding:2px 5px; font-size:11px; }
 @media(max-width:750px) { .terminal-results-footer { flex-wrap:wrap; } }
+
+/* A dotted underline marks an inferred, not confirmed, manufacturer; no extra row height. */
+.terminal-brand-inferred .terminal-brand-label { text-decoration:underline dotted; text-decoration-color:var(--terminal-muted); text-underline-offset:3px; }
+.terminal-results-footer:has(.terminal-brand-legend) { flex-wrap:wrap; }
