@@ -73,7 +73,8 @@
 .terminal-eyebrow>span { width:7px;height:7px;border-radius:50%;background:var(--terminal-green); }
 .terminal-hero h1 { font-size:clamp(28px,2.4vw,36px);line-height:1.2;letter-spacing:-.65px;margin:9px 0 5px;font-weight:650; }
 .terminal-hero p { color:var(--terminal-sub);font-size:15px;margin:0;line-height:1.55; }
-.terminal-controls { display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px) auto;gap:9px;align-items:stretch;margin-top:17px; }
+.terminal-search-dock { position:sticky;top:var(--terminal-header-height,66px);z-index:19;margin:9px calc(-1 * var(--terminal-gutter)) 0;padding:8px var(--terminal-gutter);background:var(--terminal-bg); }
+.terminal-controls { display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px) auto;gap:9px;align-items:stretch; }
 .terminal-search-field,.terminal-select-field { display:flex;min-width:0;align-items:center;gap:10px;border:1px solid var(--terminal-border);border-radius:8px;padding:0 12px;background:var(--terminal-surface);color:var(--terminal-muted);min-height:49px; }
 .terminal-search-field:focus-within,.terminal-select-field:focus-within { border-color:var(--terminal-accent);box-shadow:0 0 0 2px var(--terminal-accent-light); }
 .terminal-search-field input,.terminal-select-field select { width:100%;min-width:0;flex:1;background:transparent;color:var(--terminal-text);border:0;outline:none!important;min-height:46px;font-size:16px; }
@@ -159,7 +160,8 @@
   .terminal-top-nav a[aria-label="Связаться с менеджером"] { padding:6px; }.terminal-logo-text small { display:none; }
   .terminal-mark { width:31px;height:31px;font-size:20px; }.terminal-mark sup { font-size:9px;right:4px;top:5px; }
   .terminal-content { padding-block:20px 65px; }.terminal-hero h1 { font-size:28px; }.terminal-hero p { font-size:14px; }
-  .terminal-controls { grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:14px; }
+  .terminal-search-dock { margin-top:6px; }
+  .terminal-controls { grid-template-columns:minmax(0,1fr) auto;gap:7px; }
   .terminal-search-field { grid-column:1/-1;min-height:46px; }.terminal-select-field { min-height:43px; }.terminal-submit { min-height:43px;padding:0 15px; }
   .terminal-hints { gap:5px;font-size:11px; }.terminal-chip { padding:4px 6px;font-size:11px; }
   .terminal-overview { gap:5px;margin-top:16px; }.terminal-overview-card { padding:10px 8px; }.terminal-metric-icon { display:none; }
@@ -186,7 +188,7 @@
 @media(max-width:350px) { .terminal-top-nav a[aria-label="Мои заявки"] span { display:none;} .terminal-logo-text { font-size:15px; }.terminal-hero h1 { font-size:24px; } }
 
 /* Search utilities: compact filters and one-click copy without changing row height. */
-.terminal-quick-filters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:12px; font-size:13px; color:var(--terminal-muted); }
+.terminal-quick-filters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:4px; font-size:13px; color:var(--terminal-muted); }
 .terminal-quick-filters button { padding:5px 10px; border:1px solid var(--terminal-border); background:var(--terminal-surface); color:var(--terminal-sub); border-radius:6px; font-size:13px; font-weight:550; }
 .terminal-quick-filters button:not(:disabled):hover { border-color:var(--terminal-accent); color:var(--terminal-accent); }
 .terminal-quick-filters button[aria-pressed="true"] { border-color:var(--terminal-accent); color:var(--terminal-accent); background:var(--terminal-accent-light); }
@@ -199,9 +201,9 @@
    desktop views the table scrolls within its own viewport, preserving all columns. */
 @media(min-width:901px) {
   .terminal-results.terminal-table-fits,.terminal-table-fits .terminal-table-wrap { overflow:visible; }
-  .terminal-results:not(.terminal-table-fits) .terminal-table-wrap { max-height:calc(100dvh - var(--terminal-header-height,66px) - 24px); overflow:auto; }
+  .terminal-results:not(.terminal-table-fits) .terminal-table-wrap { max-height:calc(100dvh - var(--terminal-header-height,66px) - var(--terminal-search-height,65px) - 24px); overflow:auto; }
   .terminal-table thead th { position:sticky; top:0; z-index:10; box-shadow:0 1px var(--terminal-border); }
-  .terminal-table-fits .terminal-table thead th { top:var(--terminal-header-height,66px); }
+  .terminal-table-fits .terminal-table thead th { top:calc(var(--terminal-header-height,66px) + var(--terminal-search-height,65px)); }
   .terminal-table thead th:first-child { border-top-left-radius:8px; }
   .terminal-table thead th:last-child { border-top-right-radius:8px; }
 }

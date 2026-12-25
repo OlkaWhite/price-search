@@ -50,6 +50,7 @@ export default function Page() {
   const [copyNotice, setCopyNotice] = useState("");
   const [tableFits, setTableFits] = useState(true);
   const [headerHeight, setHeaderHeight] = useState(66);
+  const [dockHeight, setDockHeight] = useState(65);
 
   const [brands, setBrands] = useState([]);
   const [searchBrands, setSearchBrands] = useState([]);
@@ -74,6 +75,7 @@ export default function Page() {
   const searchControllerRef = useRef(null);
   const copyTimerRef = useRef(null);
   const topRef = useRef(null);
+  const searchDockRef = useRef(null);
   const tableWrapRef = useRef(null);
   const tableRef = useRef(null);
 
@@ -81,13 +83,15 @@ export default function Page() {
     const wrap = tableWrapRef.current;
     const table = tableRef.current;
     const top = topRef.current;
-    if (!wrap || !table || !top) return;
+    const dock = searchDockRef.current;
+    if (!wrap || !table || !top || !dock) return;
     function measure() {
       setHeaderHeight(Math.ceil(top.getBoundingClientRect().height));
+      setDockHeight(Math.ceil(dock.getBoundingClientRect().height));
       setTableFits(table.getBoundingClientRect().width <= wrap.clientWidth + 1);
     }
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
-    [wrap, table, top].forEach(node => observer?.observe(node));
+    [wrap, table, top, dock].forEach(node => observer?.observe(node));
     window.addEventListener("resize", measure);
     measure();
     return () => {
@@ -617,7 +621,7 @@ export default function Page() {
         </div>
       </aside>
 
-      <section className="terminal-workspace" style={{"--terminal-header-height": `${headerHeight}px`}}>
+      <section className="terminal-workspace" style={{"--terminal-header-height": `${headerHeight}px`, "--terminal-search-height": `${dockHeight}px`}}>
         <header className="terminal-top" ref={topRef}>
           <div className="terminal-mobile-logo"><TerminalLogo /></div>
           <div className="terminal-breadcrumb">РАБОЧИЙ СТОЛ <span>/</span> <b>Поиск по прайсам</b></div>
@@ -637,6 +641,8 @@ export default function Page() {
             <div className="terminal-eyebrow"><span aria-hidden="true" /> ОБОРУДОВАНИЕ ДЛЯ БИЗНЕСА</div>
             <h1 id="terminal-search-title">Найдите лучшую цену.</h1>
             <p>Сравнивайте предложения поставщиков по парт-номеру и названию товара.</p>
+          </section>
+          <div className="terminal-search-dock" ref={searchDockRef} role="search" aria-label="Поиск по прайсам">
             <div className="terminal-controls">
               <label className="terminal-search-field">
                 <Icon name="search"/>
@@ -669,14 +675,14 @@ export default function Page() {
                 <Icon name="search" /> {loading ? "Ищу..." : "Поиск"}
               </button>
             </div>
-            <div className="terminal-quick-filters" role="group" aria-label="Быстрые фильтры">
+          </div>
+          <div className="terminal-quick-filters" role="group" aria-label="Быстрые фильтры">
               <span>Фильтры:</span>
               <button type="button" aria-pressed={filters.inStock} onClick={() => handleQuickFilter("inStock")} title="Только явно подтверждённое наличие у поставщика">В наличии</button>
               <button type="button" aria-pressed={filters.priced} onClick={() => handleQuickFilter("priced")}>С ценой</button>
               <button type="button" aria-pressed={filters.exactPn} onClick={() => handleQuickFilter("exactPn")} disabled={query.trim().length < 2} title="Точное совпадение парт-номера без учёта регистра">Точный P/N</button>
               {Object.values(filters).some(Boolean) && <button type="button" className="terminal-filter-reset" onClick={clearQuickFilters}>Сбросить</button>}
-            </div>
-          </section>
+          </div>
 
           <div className="terminal-overview" aria-label="Сведения о результатах">
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>Загружено предложений</small><strong aria-live="polite">{rows.length}</strong></div></div>
