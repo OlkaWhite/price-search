@@ -119,7 +119,7 @@
 .terminal-date-cell { white-space:nowrap; }
 .terminal-table td.terminal-qty-cell { padding-inline:8px; }
 .terminal-qty { display:inline-block;max-width:100%;background:var(--terminal-raised);color:var(--terminal-sub);border-radius:6px;padding:5px 6px;font-size:.875rem;font-weight:550;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none; }
-.terminal-qty.available { background:var(--terminal-green-light);color:var(--terminal-green); }
+.terminal-qty.available, .terminal-qty.estimated { background:var(--terminal-green-light);color:var(--terminal-green); }
 .terminal-qty.transit { background:var(--terminal-amber-light);color:var(--terminal-amber); }
 .terminal-price-line { display:flex;align-items:center;gap:12px;min-width:0; }
 .terminal-price-value { min-width:0;flex:0 1 auto;font-weight:650;font-size:1.125rem;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:normal;overflow-wrap:anywhere; }
@@ -232,8 +232,7 @@
   .terminal-table tbody .terminal-group-child td:first-child { box-shadow:none; }
 }
 
-/* Display-only stock notation. A bordered, neutral tier is not a verified count. */
-.terminal-qty.estimated { color:var(--terminal-sub); background:transparent; box-shadow:inset 0 0 0 1px var(--terminal-muted); }
+/* Display-only stock notation: conditional tiers share the positive badge style; their hints remain distinct. */
 .terminal-qty.unavailable { color:var(--terminal-muted); background:var(--terminal-bg); }
 .terminal-qty.reserved { color:var(--terminal-amber); background:var(--terminal-amber-light); }
 .terminal-qty-legend { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
