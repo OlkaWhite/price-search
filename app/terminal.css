@@ -100,10 +100,10 @@
 .terminal-table-user { min-width:1060px; }
 .terminal-table-admin { min-width:1160px; }
 .terminal-col-brand { width:clamp(136px,7vw,154px); } .terminal-col-pn { width:205px; } .terminal-col-name { width:auto; }
-.terminal-col-qty { width:108px; } .terminal-col-price { width:186px; } .terminal-col-date { width:132px; }
+.terminal-col-qty { width:clamp(136px,7vw,154px); } .terminal-col-price { width:186px; } .terminal-col-date { width:132px; }
 .terminal-col-order { width:122px; } .terminal-col-supplier { width:136px; }
 .terminal-table-admin .terminal-col-brand { width:clamp(124px,7vw,146px); } .terminal-table-admin .terminal-col-pn { width:176px; }
-.terminal-table-admin .terminal-col-qty { width:105px; } .terminal-table-admin .terminal-col-price { width:174px; } .terminal-table-admin .terminal-col-date { width:124px; }
+.terminal-table-admin .terminal-col-qty { width:clamp(132px,7vw,146px); } .terminal-table-admin .terminal-col-price { width:174px; } .terminal-table-admin .terminal-col-date { width:124px; }
 .terminal-table th { background:var(--terminal-bg);padding:13px 12px;color:var(--terminal-sub);font-size:.875rem;letter-spacing:0;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--terminal-border); }
 .terminal-table td { padding:13px 12px;border-bottom:1px solid var(--terminal-border);font-size:.9375rem;line-height:1.55;vertical-align:middle;color:var(--terminal-row-text);overflow-wrap:anywhere; }
 .terminal-table th:first-child,.terminal-table td:first-child { padding-left:16px; }
@@ -116,7 +116,8 @@
 .terminal-name-cell { font-size:1rem!important;font-weight:420;letter-spacing:.005em; }
 .terminal-date-cell,.terminal-supplier-cell { color:var(--terminal-sub)!important;font-size:.875rem!important; }
 .terminal-date-cell { white-space:nowrap; }
-.terminal-qty { display:inline-flex;align-items:center;background:var(--terminal-raised);color:var(--terminal-sub);border-radius:6px;padding:5px 8px;font-size:.875rem;font-weight:550;overflow-wrap:anywhere; }
+.terminal-table td.terminal-qty-cell { padding-inline:8px; }
+.terminal-qty { display:inline-block;max-width:100%;background:var(--terminal-raised);color:var(--terminal-sub);border-radius:6px;padding:5px 6px;font-size:.875rem;font-weight:550;line-height:1.4;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none; }
 .terminal-qty.available { background:var(--terminal-green-light);color:var(--terminal-green); }
 .terminal-qty.transit { background:var(--terminal-amber-light);color:var(--terminal-amber); }
 .terminal-price-line { display:flex;align-items:center;gap:12px;min-width:0; }
