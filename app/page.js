@@ -585,7 +585,7 @@ export default function Page() {
               </label>
               <label className="terminal-select-field">
                 <Icon name="filter"/>
-                <select aria-label="Бренд" value={brand} onChange={(e) => handleBrandChange(e.target.value)}>
+                <select aria-label="Бренд" aria-busy={loadingBrands} value={brand} onChange={(e) => handleBrandChange(e.target.value)}>
                   <option value="ALL">Все бренды</option>
                   {visibleBrands.map(b => <option key={b} value={b}>{b}</option>)}
                 </select>
@@ -600,21 +600,12 @@ export default function Page() {
           </section>
 
           <div className="terminal-overview" aria-label="Сведения о результатах">
-            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>Загружено предложений</small><strong>{rows.length}</strong></div></div>
+            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>Загружено предложений</small><strong aria-live="polite">{rows.length}</strong></div></div>
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="filter"/></span><div><small>Бренды в выдаче</small><strong>{loadedBrandCount}</strong></div></div>
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="clock"/></span><div><small>Последний прайс в выдаче</small><strong>{latestUpload ? formatUpdateDate(latestUpload) : "—"}</strong></div></div>
           </div>
 
-          <section className="terminal-results" aria-labelledby="terminal-results-title" aria-busy={loading || loadingMore}>
-            <div className="terminal-results-header">
-              <div><h2 id="terminal-results-title">Предложения <span>{rows.length}</span></h2><p aria-live="polite">{rows.length > 0 ? `Загружено: ${rows.length}` : "Результатов пока нет"} · BYN с НДС</p></div>
-              <div className="terminal-result-meta">
-                {brand !== "ALL" && <span className="terminal-meta-badge">Бренд: {brand}</span>}
-                {loadingBrands && <span className="terminal-meta-badge">Обновляю бренды...</span>}
-                <span className="terminal-meta-badge"><Icon name="filter"/> Сначала дешевле</span>
-              </div>
-            </div>
-
+          <section className="terminal-results" aria-label="Предложения" aria-busy={loading || loadingMore}>
             <div className="terminal-table-wrap">
               <table className={`terminal-table${isAdmin ? " terminal-table-admin" : ""}${user ? " terminal-table-user" : ""}`}>
                 <colgroup>
