@@ -779,7 +779,7 @@ export default function Page() {
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{hasEstimatedQty && <span className="terminal-qty-legend" title="Контурный бейдж обозначает условный уровень, а не гарантированное число единиц"><span className="terminal-qty estimated" aria-hidden="true">1+</span> Условный остаток</span>}<span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{hasEstimatedQty && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">Часть остатков условная, наличие уточняйте</span>}<span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
