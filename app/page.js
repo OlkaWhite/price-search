@@ -10,7 +10,8 @@ import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
 import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from "../lib/searchFilters.mjs";
 
-import { createSearchPlan, applySmartTextSearch, applySearchTier, loadRankedPage, START_CURSOR, rankedRpcArgs } from "../lib/smartSearch.mjs";
+import { applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
+import { createNormalizedSearchPlan, applyNormalizedTextSearch, normalizedRpcArgs } from "../lib/normalizedSearch.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -261,7 +262,7 @@ export default function Page() {
           : "id,brand,pn,name,qty,price_byn,last_upload_at"
       );
 
-    if (!quickFilters.exactPn || query.trim().length < 2) req = applySmartTextSearch(req, plan);
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applyNormalizedTextSearch(req, plan);
     req = applyQuickFilters(req, quickFilters, query);
 
     if (brandValue !== "ALL") {
@@ -278,7 +279,7 @@ export default function Page() {
 
   function buildBrandsQuery(quickFilters, plan) {
     let req = supabase.from("offers_view").select("brand");
-    if (!quickFilters.exactPn || query.trim().length < 2) req = applySmartTextSearch(req, plan);
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applyNormalizedTextSearch(req, plan);
     return applyQuickFilters(req, quickFilters, query);
   }
 
@@ -320,11 +321,11 @@ export default function Page() {
       let result;
       if (!rpcFallbackRef.current) {
         const offset = reset ? 0 : rpcOffsetRef.current;
-        const args = rankedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
+        const args = normalizedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
         const fields = isAdmin
           ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
           : "id,brand,pn,name,qty,price_byn,last_upload_at";
-        const { data, error } = await supabase.rpc("search_offers_ranked_v1", args).select(fields).abortSignal(signal);
+        const { data, error } = await supabase.rpc(plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
         if (signal.aborted) return null;
         if (!error) {
           const incoming = data || [];
@@ -404,7 +405,7 @@ export default function Page() {
     const controller = new AbortController();
     searchControllerRef.current = controller;
     const { signal } = controller;
-    const plan = createSearchPlan(query, [...brands, ...searchBrands], quickFilters);
+    const plan = createNormalizedSearchPlan(query, [...brands, ...searchBrands], quickFilters);
     searchPlanRef.current = plan;
 
     setAnalysisNotice("");
