@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import { priceAdminFetch } from "../../../lib/priceAdminFetch";
@@ -437,7 +438,7 @@ export default function AdminUploadsPage() {
     <div>
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Загрузка прайсов</h1>
-          <p><a href="/admin/upload-queue">Перейти к массовой загрузке (серверная очередь)</a></p>
+          <p><Link href="/admin/upload-queue">Перейти к массовой загрузке (серверная очередь)</Link></p>
         <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
           Загрузка CSV/XLS/XLSX во временную таблицу, проверка и перенос в offers
         </p>
@@ -449,13 +450,7 @@ export default function AdminUploadsPage() {
       {loading ? (
         <div>Загружаю страницу...</div>
       ) : (
-        <div className="portal-responsive-grid"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "0.95fr 1.05fr",
-            gap: 20
-          }}
-        >
+        <div className="portal-upload-grid">
           <div style={cardStyle}>
             <h2 style={{ marginTop: 0 }}>Новая загрузка</h2>
 
@@ -666,7 +661,7 @@ export default function AdminUploadsPage() {
             )}
           </div>
 
-          <div style={{ ...cardStyle, padding: 0, overflow: "hidden" }}>
+          <section className="portal-upload-history" style={{ ...cardStyle, padding: 0 }}>
             <div style={{ padding: "18px 20px 0" }}>
               <h2 style={{ marginTop: 0 }}>История загрузок</h2>
             </div>
@@ -674,14 +669,11 @@ export default function AdminUploadsPage() {
             {logs.length === 0 ? (
               <div style={{ padding: 20, color: "var(--terminal-muted)" }}>Логов пока нет.</div>
             ) : (
-              <div style={{ overflowX: "auto" }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: 14
-                  }}
-                >
+              <div className="portal-upload-history-scroll" tabIndex={0} role="region" aria-label="История загрузок">
+                <table className="portal-upload-history-table">
+                  <colgroup>
+                    {["date","supplier","file","type","total","inserted","skipped","status","comment"].map(name => <col key={name} className={`upload-col-${name}`} />)}
+                  </colgroup>
                   <thead>
                     <tr>
                       {[
@@ -740,7 +732,7 @@ export default function AdminUploadsPage() {
                 </table>
               </div>
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>
@@ -1274,7 +1266,8 @@ const inputStyle = {
 const tdStyle = {
   padding: "12px 10px",
   borderBottom: "1px solid var(--terminal-border)",
-  verticalAlign: "top"
+  verticalAlign: "top",
+  overflowWrap: "anywhere"
 };
 
 const cardStyle = {
@@ -1282,7 +1275,8 @@ const cardStyle = {
   borderRadius: 16,
   background: "var(--terminal-surface)",
   padding: 20,
-  alignSelf: "start"
+  alignSelf: "start",
+  minWidth: 0
 };
 
 const infoBoxStyle = {

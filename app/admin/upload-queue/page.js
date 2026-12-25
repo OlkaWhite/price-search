@@ -15,11 +15,17 @@ const STATUS={
   error:["Ошибка","var(--terminal-error)","var(--terminal-error-light)"],
   cancelled:["Отменено","var(--terminal-sub)","var(--terminal-raised)"]
 };
-async function request(payload) {
-  const options=payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{method:"GET"};
+async function request(payload, signal) {
+  const options=payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{method:"GET",signal};
   const response=await priceAdminFetch("/api/admin/upload-queue",options);
   const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(data.error||"Ошибка сервера очереди.");
+  if(!response.ok) throw new Error(typeof data.error==="string"?data.error:`Ошибка сервера очереди (HTTP ${response.status}).`);
+  if(!payload&&(typeof data.enabled!=="boolean"||
+    (data.enabled&&(!Array.isArray(data.suppliers)||!Array.isArray(data.jobs)||
+      data.suppliers.some(s=>!s||typeof s!=="object"||s.id==null)||
+      data.jobs.some(j=>!j||typeof j!=="object"||j.id==null))))) {
+    throw new Error("Сервер вернул неполные данные очереди. Нажмите «Обновить».");
+  }
   return data;
 }
 const dispatchNotice=value=>value==="failed"?"Задание сохранено, но GitHub не подтвердил запуск. Нажмите «Запустить обработку».":
@@ -45,9 +51,11 @@ export default function UploadQueuePage() {
   const refresh=useCallback(async()=>{
     if(refreshRunning.current)return;
     refreshRunning.current=true;
-    try{setData(await request());setError("");}
-    catch(e){setError(e.message||"Не удалось обновить очередь.");}
-    finally{refreshRunning.current=false;}
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),15000);
+    try{setData(await request(undefined,controller.signal));setError("");}
+    catch(e){setError(controller.signal.aborted?"Сервер очереди не ответил за 15 секунд. Нажмите «Обновить».":e.message||"Не удалось обновить очередь.");}
+    finally{clearTimeout(timeout);refreshRunning.current=false;}
   },[]);
   useEffect(()=>{
     refresh();
@@ -133,7 +141,7 @@ export default function UploadQueuePage() {
     finally{setStartBusy(false);refresh();}
   }
 
-  return <main style={{maxWidth:1500,minWidth:0,color:"var(--terminal-text)"}}>
+  return <section aria-label="Массовая загрузка прайсов" style={{maxWidth:1500,minWidth:0,color:"var(--terminal-text)"}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:16}}>
       <div><h1 style={{margin:0,fontSize:26}}>Массовая загрузка прайсов</h1><p style={{margin:"6px 0 0",color:"var(--terminal-muted)",fontSize:14}}>Выбирайте файлы поставщиков, не дожидаясь завершения предыдущих заданий.</p></div>
       <button style={secondary} onClick={refresh}>Обновить</button>
@@ -170,7 +178,7 @@ export default function UploadQueuePage() {
               <td style={{...cell,width:"29%"}}>
                 {!active&&<><input aria-label={"Файл "+s.supplier} key={id} type="file" accept=".csv,.xls,.xlsx,.xlsm" disabled={isBusy} style={{width:"100%",fontSize:12}} onChange={e=>setSelected(prev=>({...prev,[id]:e.target.files?.[0]||null}))}/>
                 <select aria-label="Валюта" style={{...input,marginTop:6,width:95,padding:"6px"}} disabled={isBusy} value={types[id]||s.price_type||"rub"} onChange={e=>setTypes(prev=>({...prev,[id]:e.target.value}))}><option value="rub">RUB</option><option value="usd">USD</option></select></>}
-                {active&&<><div style={{overflowWrap:"anywhere"}}>{job.file_name}</div><div style={muted}>{fmtSize(job.file_size)} · {job.price_type.toUpperCase()}</div></>}
+                {active&&<><div style={{overflowWrap:"anywhere"}}>{job.file_name}</div><div style={muted}>{fmtSize(job.file_size)} · {String(job.price_type||"—").toUpperCase()}</div></>}
               </td>
               <td style={{...cell,width:"31%"}}>
                 {job?<><Status value={job.status}/><div style={{...muted,marginTop:6}}>{job.phase}{position>=0&&job.status!=="processing"?" · место "+(position+1):""}</div>
@@ -199,7 +207,7 @@ export default function UploadQueuePage() {
         </table>
       </div>
     </>}
-  </main>;
+  </section>;
 }
 function Metric({label,value}){return <div style={{...panel,padding:13}}><div style={{fontSize:12,color:"var(--terminal-muted)"}}>{label}</div><strong style={{fontSize:24,lineHeight:1.6}}>{fmtN(value)}</strong></div>;}
 function Status({value}){const [label,color,background]=STATUS[value]||[value,"var(--terminal-sub)","var(--terminal-raised)"];return <span style={{display:"inline-block",borderRadius:99,padding:"4px 8px",fontSize:12,fontWeight:700,color,background}}>{label}</span>;}

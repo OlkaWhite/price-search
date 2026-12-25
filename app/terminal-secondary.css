@@ -83,3 +83,30 @@ body {
   .portal-admin-content h1 { font-size: 24px; }
   .portal-login > div { padding: 18px !important; }
 }
+
+
+/* Allocate the wide history table most of the available space. On smaller
+   screens, show it in a full-width card below the upload form. */
+.portal-upload-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.72fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 18px;
+}
+.portal-upload-grid > * { min-width: 0; max-width: 100%; }
+.portal-upload-history-scroll { max-width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
+.portal-upload-history-table { width: 100%; min-width: 860px; table-layout: fixed; border-collapse: collapse; }
+.portal-upload-history-table th { white-space: normal !important; overflow-wrap: anywhere; }
+.portal-upload-history-table td { overflow-wrap: anywhere; }
+.upload-col-date { width: 12%; }
+.upload-col-supplier { width: 14%; }
+.upload-col-file { width: 19%; }
+.upload-col-type { width: 6%; }
+.upload-col-total { width: 7%; }
+.upload-col-inserted { width: 9%; }
+.upload-col-skipped { width: 9%; }
+.upload-col-status { width: 8%; }
+.upload-col-comment { width: 16%; }
+@media (max-width: 1540px) {
+  .portal-upload-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -27,7 +27,7 @@ export default function AdminLayout({ children }) {
   }
 
   if (!user || !isAdmin) {
-    return null;
+    return <div role="status" style={{ padding: 24 }}>{user ? "Перенаправляю на поиск…" : "Перенаправляю на вход…"}</div>;
   }
 
   return (
