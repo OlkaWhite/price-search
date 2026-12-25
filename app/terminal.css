@@ -120,8 +120,7 @@
 .terminal-qty.transit { background:var(--terminal-amber-light);color:var(--terminal-amber); }
 .terminal-price-value { font-weight:650;font-size:1.125rem;font-variant-numeric:tabular-nums;letter-spacing:0;white-space:normal;overflow-wrap:anywhere; }
 .terminal-price-best { color:var(--terminal-green); }
-.terminal-best-label { display:block;font-size:.75rem;color:var(--terminal-green);margin:3px 0 5px;font-weight:550;letter-spacing:0; }
-.terminal-history-button { display:inline-flex;align-items:center;gap:5px;padding:5px 8px;font-size:.8125rem!important;font-weight:550!important;border:1px solid transparent;border-radius:5px;background:var(--terminal-accent-light);color:var(--terminal-accent);white-space:nowrap; }
+.terminal-history-button { display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:5px 8px;font-size:.8125rem!important;font-weight:550!important;border:1px solid transparent;border-radius:5px;background:var(--terminal-accent-light);color:var(--terminal-accent);white-space:nowrap; }
 .terminal-history-button:hover { border-color:var(--terminal-accent); }
 .terminal-history-button svg { width:13px;height:13px; }
 .terminal-order-button { display:inline-flex;align-items:center;gap:5px;font-size:.8125rem!important;font-weight:600!important;border:1px solid transparent;border-radius:5px;padding:7px 8px;background:var(--terminal-accent-light);color:var(--terminal-accent);white-space:nowrap; }
