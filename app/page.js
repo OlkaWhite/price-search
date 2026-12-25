@@ -34,6 +34,12 @@ function terminalQtyClass(qty) {
   return "unknown";
 }
 
+function BrandLabel({ value }) {
+  const brand = String(value || "—").trim() || "—";
+  const [first, ...rest] = brand.split(/\s+/);
+  return rest.length ? <>{first}<br />{rest.join(" ")}</> : first;
+}
+
 export default function Page() {
   const router = useRouter();
   const { isAdmin, user, authReady } = useAuthState();
@@ -615,7 +621,7 @@ export default function Page() {
                     const isPrimary = primaryAnalysisIndices.has(idx);
                     return (
                       <tr key={`${r.id || r.pn}-${idx}`}>
-                        <td data-label="Бренд" className="terminal-brand-cell">{r.brand || "—"}</td>
+                        <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
                         <td data-label="P/N" className="terminal-pn-cell">{r.pn || "—"}</td>
                         <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
                         <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>

@@ -99,10 +99,10 @@
 .terminal-table { border-collapse:collapse;table-layout:fixed;width:100%;min-width:940px;text-align:left; }
 .terminal-table-user { min-width:1060px; }
 .terminal-table-admin { min-width:1160px; }
-.terminal-col-brand { width:112px; } .terminal-col-pn { width:205px; } .terminal-col-name { width:auto; }
+.terminal-col-brand { width:clamp(136px,7vw,154px); } .terminal-col-pn { width:205px; } .terminal-col-name { width:auto; }
 .terminal-col-qty { width:108px; } .terminal-col-price { width:186px; } .terminal-col-date { width:132px; }
 .terminal-col-order { width:122px; } .terminal-col-supplier { width:136px; }
-.terminal-table-admin .terminal-col-brand { width:95px; } .terminal-table-admin .terminal-col-pn { width:176px; }
+.terminal-table-admin .terminal-col-brand { width:clamp(124px,7vw,146px); } .terminal-table-admin .terminal-col-pn { width:176px; }
 .terminal-table-admin .terminal-col-qty { width:105px; } .terminal-table-admin .terminal-col-price { width:174px; } .terminal-table-admin .terminal-col-date { width:124px; }
 .terminal-table th { background:var(--terminal-bg);padding:13px 12px;color:var(--terminal-sub);font-size:.875rem;letter-spacing:0;font-weight:600;white-space:nowrap;border-bottom:1px solid var(--terminal-border); }
 .terminal-table td { padding:13px 12px;border-bottom:1px solid var(--terminal-border);font-size:.9375rem;line-height:1.55;vertical-align:middle;color:var(--terminal-row-text);overflow-wrap:anywhere; }
@@ -111,7 +111,7 @@
 .terminal-table tbody tr:not(.terminal-empty-row):nth-child(even) { background:var(--terminal-row-alt); }
 .terminal-table tbody tr:not(.terminal-empty-row):hover { background:#253449; }
 .terminal-table tbody tr:last-child td { border-bottom:0; }
-.terminal-brand-cell { font-size:1rem!important;font-weight:600;letter-spacing:0; }
+.terminal-brand-cell { font-size:.9375rem!important;font-weight:550;letter-spacing:0;word-break:normal;overflow-wrap:break-word!important;hyphens:none; }
 .terminal-pn-cell { font-family:inherit;font-size:.96875rem!important;font-weight:550;letter-spacing:.018em;font-variant-numeric:tabular-nums slashed-zero; }
 .terminal-name-cell { font-size:1rem!important;font-weight:420;letter-spacing:.005em; }
 .terminal-date-cell,.terminal-supplier-cell { color:var(--terminal-sub)!important;font-size:.875rem!important; }
@@ -168,7 +168,7 @@
   .terminal-table tbody { display:block; }.terminal-table tr { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:16px 14px;border-top:1px solid var(--terminal-border); }
   .terminal-table td { display:block;padding:0!important;border:0!important;min-width:0;font-size:1rem; }
   .terminal-table td[data-label]::before { content:attr(data-label);display:block;font:12px/1.4 "Inter Variable",Inter,sans-serif;font-weight:550;letter-spacing:0;color:var(--terminal-muted);margin-bottom:4px; }
-  .terminal-table .terminal-brand-cell { font-size:1rem;font-weight:600; }
+  .terminal-table .terminal-brand-cell { font-size:.9375rem;font-weight:550; }
   .terminal-table .terminal-pn-cell { font-size:.96875rem!important;text-align:right; }
   .terminal-table .terminal-name-cell { grid-column:1/-1;font-size:1rem;font-weight:450;line-height:1.55; }
   .terminal-table .terminal-name-cell::before { display:none; }
