@@ -8,12 +8,14 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
-import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from "../lib/searchFilters.mjs";
+import { applyQuickFilters, EMPTY_FILTERS, priceForClipboard } from "../lib/searchFilters.mjs";
 
 import { applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
 import { createNormalizedSearchPlan, applyNormalizedTextSearch, normalizedRpcArgs } from "../lib/normalizedSearch.mjs";
 
 import { groupedRpcArgs, unwrapGroupedOffers, mergeGroupDetails } from "../lib/groupedSearch.mjs";
+
+import { quantityPresentation, quantityTitle } from "../lib/quantityDisplay.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -30,13 +32,6 @@ function Icon({ name }) {
     user: <><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>,
   };
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
-}
-
-function terminalQtyClass(qty) {
-  const value = String(qty ?? "").trim().toLowerCase();
-  if (isAvailable(value)) return "available";
-  if (/транзит|ожидается|в пути/.test(value)) return "transit";
-  return "unknown";
 }
 
 function BrandLabel({ value }) {
@@ -640,6 +635,7 @@ export default function Page() {
   function renderOfferRow(r, renderKey, isPrimary, child = false) {
     const rowKey=String(r.id || `${r.brand}-${r.pn}`);
     const copyPrice=priceForClipboard(r.price_byn);
+    const qty=quantityPresentation(r.qty);
     return (
                       <tr key={renderKey} className={child ? "terminal-group-child" : r.offer_count > 1 ? "terminal-group-parent" : undefined}>
                         <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
@@ -647,7 +643,7 @@ export default function Page() {
                         <td data-label="Наименование" className="terminal-name-cell">
                           {child ? <div className="terminal-group-title"><span className="terminal-group-child-marker" aria-hidden="true">↳</span><span>{r.name || "—"}</span></div> : r.offer_count > 1 ? <div className="terminal-group-title"><button type="button" className="terminal-group-toggle" aria-expanded={!!groupDetails[r.group_key]?.open} aria-label={`${groupDetails[r.group_key]?.open ? "Свернуть" : "Раскрыть"} ${r.offer_count} предложений по ${r.pn}`} title={`${r.offer_count} совпавших предложений`} onClick={()=>toggleGroup(r)}><span aria-hidden="true">{groupDetails[r.group_key]?.open ? "▾" : "▸"}</span> {r.offer_count}</button><span>{r.name || "—"}</span></div> : r.name || "—"}
                         </td>
-                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>
+                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${qty.tone}`} title={quantityTitle(r.qty,isAdmin)} aria-label={`${qty.label}. ${qty.hint}`}>{qty.label}</span></td>
                         <td data-label="BYN с НДС" className="terminal-price-cell">
                           <div className="terminal-price-line">
                             <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{copyPrice ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать цену ${getDisplayPrice(r)} BYN`} title="Скопировать цену в BYN" onClick={() => copyValue(copyPrice, "Цена")}>{getDisplayPrice(r)}</button> : getDisplayPrice(r)}</div>
@@ -661,6 +657,7 @@ export default function Page() {
     );
   }
 
+  const hasEstimatedQty=rows.some(r=>quantityPresentation(r.qty).estimated) || Object.values(groupDetails).some(d=>d.open && d.rows?.some(r=>quantityPresentation(r.qty).estimated));
   const groupedOfferCount=rows.reduce((n,r)=>n+Number(r.offer_count||1),0);
   const latestUpload = rows.reduce((latest, r) => {
     const time = Date.parse(r.last_upload_at);
@@ -782,7 +779,7 @@ export default function Page() {
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span><span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{hasEstimatedQty && <span className="terminal-qty-legend" title="Контурный бейдж обозначает условный уровень, а не гарантированное число единиц"><span className="terminal-qty estimated" aria-hidden="true">1+</span> Условный остаток</span>}<span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
