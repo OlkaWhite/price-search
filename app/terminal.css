@@ -183,3 +183,29 @@
   .terminal-scroll-top { right:12px;bottom:12px; }
 }
 @media(max-width:350px) { .terminal-top-nav a[aria-label="Мои заявки"] span { display:none;} .terminal-logo-text { font-size:15px; }.terminal-hero h1 { font-size:24px; } }
+
+/* Search utilities: compact filters and one-click copy without changing row height. */
+.terminal-quick-filters { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:12px; font-size:13px; color:var(--terminal-muted); }
+.terminal-quick-filters button { padding:5px 10px; border:1px solid var(--terminal-border); background:var(--terminal-surface); color:var(--terminal-sub); border-radius:6px; font-size:13px; font-weight:550; }
+.terminal-quick-filters button:not(:disabled):hover { border-color:var(--terminal-accent); color:var(--terminal-accent); }
+.terminal-quick-filters button[aria-pressed="true"] { border-color:var(--terminal-accent); color:var(--terminal-accent); background:var(--terminal-accent-light); }
+.terminal-quick-filters .terminal-filter-reset { border-color:transparent; background:transparent; color:var(--terminal-muted); }
+.terminal-copy-value { display:inline; max-width:100%; min-width:0; padding:0; border:0; background:transparent; color:inherit; font:inherit!important; letter-spacing:inherit; text-align:inherit; white-space:inherit; overflow-wrap:inherit; word-break:inherit; }
+.terminal-copy-value:hover,.terminal-copy-value:focus-visible { text-decoration:underline; text-decoration-color:var(--terminal-accent); text-underline-offset:3px; }
+.terminal-copy-notice { position:fixed; z-index:40; bottom:20px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 28px); padding:10px 15px; border-radius:8px; border:1px solid var(--terminal-accent); background:var(--terminal-surface); color:var(--terminal-text); font-size:14px; box-shadow:0 6px 25px #0006; overflow-wrap:anywhere; }
+
+/* Sticky headings follow the page on wide screens. For genuinely narrow
+   desktop views the table scrolls within its own viewport, preserving all columns. */
+@media(min-width:901px) {
+  .terminal-results.terminal-table-fits,.terminal-table-fits .terminal-table-wrap { overflow:visible; }
+  .terminal-results:not(.terminal-table-fits) .terminal-table-wrap { max-height:calc(100dvh - var(--terminal-header-height,66px) - 24px); overflow:auto; }
+  .terminal-table thead th { position:sticky; top:0; z-index:10; box-shadow:0 1px var(--terminal-border); }
+  .terminal-table-fits .terminal-table thead th { top:var(--terminal-header-height,66px); }
+  .terminal-table thead th:first-child { border-top-left-radius:8px; }
+  .terminal-table thead th:last-child { border-top-right-radius:8px; }
+}
+@media(max-width:900px) {
+  .terminal-quick-filters { gap:5px; }
+  .terminal-quick-filters button { padding:7px 8px; font-size:12px; }
+  .terminal-copy-notice { bottom:14px; }
+}
