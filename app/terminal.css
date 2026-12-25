@@ -114,8 +114,7 @@
 .terminal-name-cell { font-size:1rem!important;font-weight:420;letter-spacing:.005em; }
 .terminal-date-cell,.terminal-supplier-cell { color:var(--terminal-sub)!important;font-size:.875rem!important; }
 .terminal-date-cell { white-space:nowrap; }
-.terminal-qty { display:inline-flex;align-items:center;gap:5px;background:var(--terminal-raised);color:var(--terminal-sub);border-radius:6px;padding:5px 8px;font-size:.875rem;font-weight:550;overflow-wrap:anywhere; }
-.terminal-qty i { width:6px;height:6px;background:currentColor;border-radius:50%;flex:none; }
+.terminal-qty { display:inline-flex;align-items:center;background:var(--terminal-raised);color:var(--terminal-sub);border-radius:6px;padding:5px 8px;font-size:.875rem;font-weight:550;overflow-wrap:anywhere; }
 .terminal-qty.available { background:var(--terminal-green-light);color:var(--terminal-green); }
 .terminal-qty.transit { background:var(--terminal-amber-light);color:var(--terminal-amber); }
 .terminal-price-line { display:flex;align-items:center;gap:12px;min-width:0; }

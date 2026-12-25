@@ -632,7 +632,7 @@ export default function Page() {
                         <td data-label="Бренд" className="terminal-brand-cell">{r.brand || "—"}</td>
                         <td data-label="P/N" className="terminal-pn-cell">{r.pn || "—"}</td>
                         <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
-                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}><i aria-hidden="true"/>{r.qty ?? "—"}</span></td>
+                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>
                         <td data-label="BYN с НДС" className="terminal-price-cell">
                           <div className="terminal-price-line">
                             <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{getDisplayPrice(r)}</div>
