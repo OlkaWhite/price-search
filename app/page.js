@@ -8,6 +8,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
+import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from "../lib/searchFilters.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -28,8 +29,7 @@ function Icon({ name }) {
 
 function terminalQtyClass(qty) {
   const value = String(qty ?? "").trim().toLowerCase();
-  if (/^\d+(?:[.,]\d+)?$/.test(value) && Number(value.replace(",", ".")) > 0) return "available";
-  if (["есть", "в наличии", "in stock"].includes(value)) return "available";
+  if (isAvailable(value)) return "available";
   if (/транзит|ожидается|в пути/.test(value)) return "transit";
   return "unknown";
 }
@@ -46,6 +46,10 @@ export default function Page() {
 
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState("ALL");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [copyNotice, setCopyNotice] = useState("");
+  const [tableFits, setTableFits] = useState(true);
+  const [headerHeight, setHeaderHeight] = useState(66);
 
   const [brands, setBrands] = useState([]);
   const [searchBrands, setSearchBrands] = useState([]);
@@ -68,6 +72,61 @@ export default function Page() {
 
   const lastLoggedSearchRef = useRef("");
   const searchControllerRef = useRef(null);
+  const copyTimerRef = useRef(null);
+  const topRef = useRef(null);
+  const tableWrapRef = useRef(null);
+  const tableRef = useRef(null);
+
+  useEffect(() => {
+    const wrap = tableWrapRef.current;
+    const table = tableRef.current;
+    const top = topRef.current;
+    if (!wrap || !table || !top) return;
+    function measure() {
+      setHeaderHeight(Math.ceil(top.getBoundingClientRect().height));
+      setTableFits(table.getBoundingClientRect().width <= wrap.clientWidth + 1);
+    }
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    [wrap, table, top].forEach(node => observer?.observe(node));
+    window.addEventListener("resize", measure);
+    measure();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
+
+  async function copyValue(value, label) {
+    if (!value) return;
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      }
+    } catch { /* Older browsers or denied permission: use selection fallback. */ }
+    if (!copied) {
+      const field = document.createElement("textarea");
+      const focused = document.activeElement;
+      field.value = value;
+      field.setAttribute("readonly", "");
+      field.style.cssText = "position:fixed;left:0;top:0;opacity:0;pointer-events:none;";
+      document.body.appendChild(field);
+      try {
+        field.select();
+        copied = document.execCommand("copy");
+      } catch { /* Keep the original text selectable if copy fails. */ }
+      finally {
+        field.remove();
+        focused?.focus?.({preventScroll:true});
+      }
+    }
+    clearTimeout(copyTimerRef.current);
+    setCopyNotice(copied ? `${label} скопирован${label === "Цена" ? "а" : ""}: ${value}` : "Не удалось скопировать. Можно скопировать значение вручную.");
+    copyTimerRef.current = setTimeout(() => setCopyNotice(""), 2200);
+  }
 
   useEffect(() => () => searchControllerRef.current?.abort(), []);
 
@@ -123,8 +182,9 @@ export default function Page() {
   );
 
   const visibleBrands = useMemo(() => {
-    return canSearch ? searchBrands : brands;
-  }, [canSearch, searchBrands, brands]);
+    const list = query.trim().length >= 2 ? searchBrands : brands;
+    return brand !== "ALL" && !list.includes(brand) ? [brand, ...list] : list;
+  }, [query, searchBrands, brands, brand]);
 
   const primaryAnalysisIndices = useMemo(() => getPrimaryAnalysisIndices(rows), [rows]);
 
@@ -240,7 +300,7 @@ export default function Page() {
     return req.or(`and(${andParts.join(",")})`);
   }
 
-  function buildRowsQuery(brandValue) {
+  function buildRowsQuery(brandValue, quickFilters) {
     let req = supabase
       .from("offers_view")
       .select(
@@ -249,7 +309,8 @@ export default function Page() {
           : "id,brand,pn,name,qty,price_byn,last_upload_at"
       );
 
-    req = applyTextSearch(req);
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applyTextSearch(req);
+    req = applyQuickFilters(req, quickFilters, query);
 
     if (brandValue !== "ALL") {
       req = req.eq("brand", brandValue);
@@ -261,17 +322,17 @@ export default function Page() {
     return req;
   }
 
-  function buildBrandsQuery() {
+  function buildBrandsQuery(quickFilters) {
     let req = supabase.from("offers_view").select("brand");
-    req = applyTextSearch(req);
-    return req;
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applyTextSearch(req);
+    return applyQuickFilters(req, quickFilters, query);
   }
 
-  async function loadSearchBrands(signal) {
+  async function loadSearchBrands(signal, quickFilters) {
     setLoadingBrands(true);
 
     try {
-      const { data, error } = await buildBrandsQuery().abortSignal(signal);
+      const { data, error } = await buildBrandsQuery(quickFilters).abortSignal(signal);
 
       if (signal.aborted) return;
       if (error) throw error;
@@ -290,7 +351,7 @@ export default function Page() {
     }
   }
 
-  async function runSearch(reset, signal, brandValue) {
+  async function runSearch(reset, signal, brandValue, quickFilters = filters) {
     if (!signal || signal.aborted) return null;
     const nextPage = reset ? 0 : page + 1;
     const from = nextPage * PAGE_SIZE;
@@ -305,7 +366,7 @@ export default function Page() {
     setErrorText("");
 
     try {
-      const req = buildRowsQuery(brandValue).range(from, to).abortSignal(signal);
+      const req = buildRowsQuery(brandValue, quickFilters).range(from, to).abortSignal(signal);
       const { data, error } = await req;
 
       if (signal.aborted) return null;
@@ -336,7 +397,7 @@ export default function Page() {
       if (signal.aborted) return null;
       console.error("runSearch error:", err);
 
-      setErrorText("Ничего не найдено. Попробуйте ввести без символов - / \\");
+      setErrorText("Не удалось выполнить поиск. Попробуйте ещё раз или отключите фильтры.");
       setMessage("");
 
       if (reset) {
@@ -354,7 +415,7 @@ export default function Page() {
     }
   }
 
-  async function handleSearchClick(brandValue = brand, force = false) {
+  async function handleSearchClick(brandValue = brand, force = false, quickFilters = filters) {
     if (query.trim().length < 2 && brandValue === "ALL") {
       if (force) resetSearchState();
       return;
@@ -377,8 +438,8 @@ export default function Page() {
     setLoadingMore(false);
 
     const [foundCount] = await Promise.all([
-      runSearch(true, signal, brandValue),
-      loadSearchBrands(signal)
+      runSearch(true, signal, brandValue, quickFilters),
+      loadSearchBrands(signal, quickFilters)
     ]);
 
     if (signal.aborted || foundCount === null) return;
@@ -389,9 +450,21 @@ export default function Page() {
     }).catch((e) => console.error("logSearchAction error:", e));
   }
 
+  function handleQuickFilter(name) {
+    if (name === "exactPn" && query.trim().length < 2) return;
+    const next = { ...filters, [name]: !filters[name] };
+    setFilters(next);
+    if (canSearch) void handleSearchClick(brand, true, next);
+  }
+
+  function clearQuickFilters() {
+    setFilters(EMPTY_FILTERS);
+    if (canSearch) void handleSearchClick(brand, true, EMPTY_FILTERS);
+  }
+
   function handleBrandChange(value) {
     setBrand(value);
-    if (rows.length || loading || loadingMore) {
+    if (value !== "ALL" || query.trim().length >= 2 || rows.length || loading || loadingMore) {
       // Changing the filter starts a new search, even if the old page is pending.
       void handleSearchClick(value, true);
     }
@@ -544,8 +617,8 @@ export default function Page() {
         </div>
       </aside>
 
-      <section className="terminal-workspace">
-        <header className="terminal-top">
+      <section className="terminal-workspace" style={{"--terminal-header-height": `${headerHeight}px`}}>
+        <header className="terminal-top" ref={topRef}>
           <div className="terminal-mobile-logo"><TerminalLogo /></div>
           <div className="terminal-breadcrumb">РАБОЧИЙ СТОЛ <span>/</span> <b>Поиск по прайсам</b></div>
           <nav className="terminal-top-nav" aria-label="Быстрые ссылки">
@@ -572,6 +645,7 @@ export default function Page() {
                   value={query}
                   onChange={(e) => {
                     setQuery(e.target.value);
+                    if (e.target.value.trim().length < 2 && filters.exactPn) setFilters(prev => ({...prev, exactPn: false}));
                     resetSearchState();
                     setBrand("ALL");
                   }}
@@ -595,8 +669,12 @@ export default function Page() {
                 <Icon name="search" /> {loading ? "Ищу..." : "Поиск"}
               </button>
             </div>
-            <div className="terminal-hints">
-              <span>Минимум 2 символа</span><span className="terminal-chip">Поиск по P/N</span><span className="terminal-chip">По наименованию</span><span className="terminal-chip">По бренду</span>
+            <div className="terminal-quick-filters" role="group" aria-label="Быстрые фильтры">
+              <span>Фильтры:</span>
+              <button type="button" aria-pressed={filters.inStock} onClick={() => handleQuickFilter("inStock")} title="Только явно подтверждённое наличие у поставщика">В наличии</button>
+              <button type="button" aria-pressed={filters.priced} onClick={() => handleQuickFilter("priced")}>С ценой</button>
+              <button type="button" aria-pressed={filters.exactPn} onClick={() => handleQuickFilter("exactPn")} disabled={query.trim().length < 2} title="Точное совпадение парт-номера без учёта регистра">Точный P/N</button>
+              {Object.values(filters).some(Boolean) && <button type="button" className="terminal-filter-reset" onClick={clearQuickFilters}>Сбросить</button>}
             </div>
           </section>
 
@@ -606,9 +684,9 @@ export default function Page() {
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="clock"/></span><div><small>Последний прайс в выдаче</small><strong>{latestUpload ? formatUpdateDate(latestUpload) : "—"}</strong></div></div>
           </div>
 
-          <section className="terminal-results" aria-label="Предложения" aria-busy={loading || loadingMore}>
-            <div className="terminal-table-wrap">
-              <table className={`terminal-table${isAdmin ? " terminal-table-admin" : ""}${user ? " terminal-table-user" : ""}`}>
+          <section className={`terminal-results${tableFits ? " terminal-table-fits" : ""}`} aria-label="Предложения" aria-busy={loading || loadingMore}>
+            <div className="terminal-table-wrap" ref={tableWrapRef}>
+              <table ref={tableRef} className={`terminal-table${isAdmin ? " terminal-table-admin" : ""}${user ? " terminal-table-user" : ""}`}>
                 <colgroup>
                   <col className="terminal-col-brand" /><col className="terminal-col-pn"/><col className="terminal-col-name"/>
                   <col className="terminal-col-qty"/><col className="terminal-col-price"/><col className="terminal-col-date"/>
@@ -619,15 +697,16 @@ export default function Page() {
                   {rows.map((r, idx) => {
                     const rowKey = String(r.id || `${r.brand}-${r.pn}`);
                     const isPrimary = primaryAnalysisIndices.has(idx);
+                    const copyPrice = priceForClipboard(r.price_byn);
                     return (
                       <tr key={`${r.id || r.pn}-${idx}`}>
                         <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
-                        <td data-label="P/N" className="terminal-pn-cell">{r.pn || "—"}</td>
+                        <td data-label="P/N" className="terminal-pn-cell">{r.pn ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать P/N ${r.pn}`} title="Скопировать P/N" onClick={() => copyValue(String(r.pn).trim(), "P/N")}>{r.pn}</button> : "—"}</td>
                         <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
                         <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>
                         <td data-label="BYN с НДС" className="terminal-price-cell">
                           <div className="terminal-price-line">
-                            <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{getDisplayPrice(r)}</div>
+                            <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{copyPrice ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать цену ${getDisplayPrice(r)} BYN`} title="Скопировать цену в BYN" onClick={() => copyValue(copyPrice, "Цена")}>{getDisplayPrice(r)}</button> : getDisplayPrice(r)}</div>
                             {isPrimary && <button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/></button>}
                           </div>
                         </td>
@@ -649,6 +728,7 @@ export default function Page() {
       </section>
 
       {historyRow && <PriceHistoryDialog key={`${user?.id || "guest"}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />}
+      {copyNotice && <div role="status" className="terminal-copy-notice">{copyNotice}</div>}
       {showScrollTop && <button className="terminal-scroll-top" onClick={scrollToTop} type="button">В начало списка</button>}
     </div>
   );
