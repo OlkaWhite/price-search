@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
+import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -35,6 +36,14 @@ export default function Page() {
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const lastLoggedSearchRef = useRef("");
+  const searchControllerRef = useRef(null);
+
+  useEffect(() => () => searchControllerRef.current?.abort(), []);
+
+  function cancelSearch() {
+    searchControllerRef.current?.abort();
+    searchControllerRef.current = null;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -86,19 +95,7 @@ export default function Page() {
     return canSearch ? searchBrands : brands;
   }, [canSearch, searchBrands, brands]);
 
-  // Protect against duplicate rows caused by a price-list refresh between pages.
-  const primaryAnalysisIndices = useMemo(() => {
-    const byPn = new Map();
-    rows.forEach((row, index) => {
-      if (!row.analysis_primary) return;
-      const pn = String(row.pn ?? "").trim().toLowerCase();
-      const previous = byPn.get(pn);
-      if (previous === undefined || Number(row.price_byn) < Number(rows[previous].price_byn)) {
-        byPn.set(pn, index);
-      }
-    });
-    return new Set(byPn.values());
-  }, [rows]);
+  const primaryAnalysisIndices = useMemo(() => getPrimaryAnalysisIndices(rows), [rows]);
 
   function escapeForOr(value) {
     return value
@@ -143,7 +140,9 @@ export default function Page() {
   }
 
   function resetSearchState() {
+    cancelSearch();
     setAnalysisNotice("");
+    setHistoryRow(null);
     setLoading(false);
     setLoadingMore(false);
     setLoadingBrands(false);
@@ -210,7 +209,7 @@ export default function Page() {
     return req.or(`and(${andParts.join(",")})`);
   }
 
-  function buildRowsQuery() {
+  function buildRowsQuery(brandValue) {
     let req = supabase
       .from("offers_view")
       .select(
@@ -221,8 +220,8 @@ export default function Page() {
 
     req = applyTextSearch(req);
 
-    if (brand !== "ALL") {
-      req = req.eq("brand", brand);
+    if (brandValue !== "ALL") {
+      req = req.eq("brand", brandValue);
     }
 
     req = req.order("price_byn", { ascending: true, nullsFirst: false })
@@ -237,18 +236,13 @@ export default function Page() {
     return req;
   }
 
-  async function loadSearchBrands() {
-    if (!canSearch) {
-      setSearchBrands([]);
-      setLoadingBrands(false);
-      return;
-    }
-
+  async function loadSearchBrands(signal) {
     setLoadingBrands(true);
 
     try {
-      const { data, error } = await buildBrandsQuery();
+      const { data, error } = await buildBrandsQuery().abortSignal(signal);
 
+      if (signal.aborted) return;
       if (error) throw error;
 
       const uniq = Array.from(
@@ -257,14 +251,16 @@ export default function Page() {
 
       setSearchBrands(uniq);
     } catch (e) {
+      if (signal.aborted) return;
       console.error("Brands load failed:", e);
       setSearchBrands([]);
     } finally {
-      setLoadingBrands(false);
+      if (!signal.aborted) setLoadingBrands(false);
     }
   }
 
-  async function runSearch(reset = true) {
+  async function runSearch(reset, signal, brandValue) {
+    if (!signal || signal.aborted) return null;
     const nextPage = reset ? 0 : page + 1;
     const from = nextPage * PAGE_SIZE;
     const to = from + PAGE_SIZE - 1;
@@ -278,47 +274,35 @@ export default function Page() {
     setErrorText("");
 
     try {
-      const req = buildRowsQuery().range(from, to);
+      const req = buildRowsQuery(brandValue).range(from, to).abortSignal(signal);
       const { data, error } = await req;
 
+      if (signal.aborted) return null;
       if (error) throw error;
 
       const incoming = data || [];
-      let primaryIds = new Set();
 
-      if (incoming.length) {
-        try {
-          const { data: ids, error: analysisError } = await supabase.rpc(
-            "price_analysis_primary_offers",
-            { p_offer_ids: incoming.map(r => String(r.id)) }
-          );
-          if (analysisError) throw analysisError;
-          primaryIds = new Set((Array.isArray(ids) ? ids : []).map(String));
-          if (reset) setAnalysisNotice("");
-        } catch (e) {
-          // A temporary analytics failure must not break the product search.
-          console.warn("Price analysis lookup failed:", e?.code || "request");
-          setAnalysisNotice("Анализ цен временно недоступен. Поиск товаров работает.");
-        }
-      } else if (reset) {
-        setAnalysisNotice("");
-      }
-
-      const annotated = incoming.map(r => ({
-        ...r, analysis_primary: primaryIds.has(String(r.id))
-      }));
-
-      if (reset) {
-        setRows(annotated);
-      } else {
-        setRows((prev) => [...prev, ...annotated]);
-      }
-
+      // Render prices and unlock pagination without waiting for analytics.
+      setRows(prev => signal.aborted ? prev : reset ? incoming : [...prev, ...incoming]);
       setPage(nextPage);
       setHasMore(incoming.length === PAGE_SIZE);
 
+      void loadPageAnalysis({
+        rows: incoming,
+        signal,
+        lookup: (ids, requestSignal) => supabase.rpc(
+          "price_analysis_primary_offers", { p_offer_ids: ids }
+        ).abortSignal(requestSignal),
+        updateRows: setRows,
+        onError: e => {
+          console.warn("Price analysis lookup failed:", e?.code || "request");
+          setAnalysisNotice("Анализ цен временно недоступен. Поиск товаров работает.");
+        }
+      });
+
       return incoming.length;
     } catch (err) {
+      if (signal.aborted) return null;
       console.error("runSearch error:", err);
 
       setErrorText("Ничего не найдено. Попробуйте ввести без символов - / \\");
@@ -332,45 +316,55 @@ export default function Page() {
 
       return 0;
     } finally {
-      if (reset) {
-        setLoading(false);
-      } else {
-        setLoadingMore(false);
+      if (!signal.aborted) {
+        if (reset) setLoading(false);
+        else setLoadingMore(false);
       }
     }
   }
 
-  async function handleSearchClick() {
-    if (!canSearch || loading || loadingMore) return;
+  async function handleSearchClick(brandValue = brand, force = false) {
+    if (query.trim().length < 2 && brandValue === "ALL") {
+      if (force) resetSearchState();
+      return;
+    }
+    if (!force && (loading || loadingMore)) return;
 
+    cancelSearch();
+    const controller = new AbortController();
+    searchControllerRef.current = controller;
+    const { signal } = controller;
+
+    setAnalysisNotice("");
+    setHistoryRow(null);
     setErrorText("");
     setMessage("");
     setRows([]);
     setSearchBrands([]);
     setPage(0);
     setHasMore(false);
+    setLoadingMore(false);
 
-    const [foundCount] = await Promise.all([runSearch(true), loadSearchBrands()]);
+    const [foundCount] = await Promise.all([
+      runSearch(true, signal, brandValue),
+      loadSearchBrands(signal)
+    ]);
 
+    if (signal.aborted || foundCount === null) return;
     logSearchAction({
       queryText: query,
-      brandValue: brand,
+      brandValue,
       resultsCount: foundCount
     }).catch((e) => console.error("logSearchAction error:", e));
   }
 
-  useEffect(() => {
-    if (!canSearch) return;
-    if (rows.length === 0) return;
-    if (loading || loadingMore) return;
-
-    const t = setTimeout(() => {
-      handleSearchClick();
-    }, 0);
-
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [brand]);
+  function handleBrandChange(value) {
+    setBrand(value);
+    if (rows.length || loading || loadingMore) {
+      // Changing the filter starts a new search, even if the old page is pending.
+      void handleSearchClick(value, true);
+    }
+  }
 
   function scrollToTop() {
     window.scrollTo({
@@ -542,7 +536,7 @@ export default function Page() {
           <select
             value={brand}
             onChange={(e) => {
-              setBrand(e.target.value);
+              handleBrandChange(e.target.value);
             }}
             style={searchSelectStyle}
           >
@@ -555,7 +549,7 @@ export default function Page() {
           </select>
 
           <button
-            onClick={handleSearchClick}
+            onClick={() => handleSearchClick()}
             disabled={!canSearch || loading}
             style={{
               ...searchButtonStyle,
@@ -721,7 +715,7 @@ export default function Page() {
           }}
         >
           <button
-            onClick={() => runSearch(false)}
+            onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)}
             disabled={loadingMore}
             style={{
               padding: "12px 18px",
