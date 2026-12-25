@@ -634,8 +634,10 @@ export default function Page() {
                         <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
                         <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}><i aria-hidden="true"/>{r.qty ?? "—"}</span></td>
                         <td data-label="BYN с НДС" className="terminal-price-cell">
-                          <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{getDisplayPrice(r)}</div>
-                          {isPrimary && <button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/> Анализ цены</button>}
+                          <div className="terminal-price-line">
+                            <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{getDisplayPrice(r)}</div>
+                            {isPrimary && <button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/></button>}
+                          </div>
                         </td>
                         <td data-label="Дата прайса" className="terminal-date-cell">{formatUpdateDate(r.last_upload_at)}</td>
                         {user && <td data-label="Заказ" className="terminal-order-cell"><button type="button" onClick={() => handleAddToOrder(r)} disabled={addingKey === rowKey} className="terminal-order-button"><Icon name="basket"/>{addingKey === rowKey ? "Добавляю..." : "В заказ"}</button></td>}
