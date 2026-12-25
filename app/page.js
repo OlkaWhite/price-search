@@ -16,6 +16,8 @@ import { createNormalizedSearchPlan, applyNormalizedTextSearch, normalizedRpcArg
 import { groupedRpcArgs, unwrapGroupedOffers, mergeGroupDetails } from "../lib/groupedSearch.mjs";
 
 import { quantityPresentation, quantityTitle } from "../lib/quantityDisplay.mjs";
+import { brandKey, canonicalBrand, mergeBrandLabels, brandLabelMap, brandFilterPattern } from "../lib/brandCanonical.mjs";
+import { brandSearchArgs, brandedGroupedArgs } from "../lib/brandSearch.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -159,21 +161,20 @@ export default function Page() {
     async function loadBrands() {
       setErrorText("");
 
-      const { data, error } = await supabase.from("brands_view").select("brand");
-
-      if (cancelled) return;
-
-      if (error) {
-        console.error("brands_view load error:", error);
-        setErrorText("");
-        return;
+      // PostgREST caps individual requests. Read the distinct brand view in
+      // stable pages so all audited labels can be selected, not just the first 1000.
+      const collected=[];
+      const pageSize=500;
+      for(let offset=0;offset<10000;offset+=pageSize) {
+        const {data,error}=await supabase.from("brands_view").select("brand")
+          .order("brand",{ascending:true}).range(offset,offset+pageSize-1);
+        if(cancelled)return;
+        if(error) {console.error("brands_view load error:",error);break;}
+        const page=data||[];
+        collected.push(...page.map(x=>x.brand));
+        setBrands(mergeBrandLabels(collected));
+        if(page.length<pageSize)break;
       }
-
-      const uniq = Array.from(
-        new Set((data || []).map((x) => x.brand).filter(Boolean))
-      ).sort((a, b) => a.localeCompare(b, "ru"));
-
-      setBrands(uniq);
     }
 
     loadBrands();
@@ -199,10 +200,13 @@ export default function Page() {
     [query, brand]
   );
 
+  const brandNames = useMemo(() => brandLabelMap([...brands,...searchBrands]), [brands,searchBrands]);
   const visibleBrands = useMemo(() => {
     const list = query.trim().length >= 2 ? searchBrands : brands;
-    return brand !== "ALL" && !list.includes(brand) ? [brand, ...list] : list;
-  }, [query, searchBrands, brands, brand]);
+    const display = list.map(x=>brandNames.get(brandKey(x)) || canonicalBrand(x));
+    if(brand !== "ALL" && !display.some(x=>brandKey(x)===brand)) display.push(brandNames.get(brand) || canonicalBrand(brand));
+    return mergeBrandLabels(display);
+  }, [query, searchBrands, brands, brand, brandNames]);
 
   const primaryAnalysisIndices = useMemo(() => getPrimaryAnalysisIndices(rows), [rows]);
 
@@ -270,15 +274,14 @@ export default function Page() {
     req = applyQuickFilters(req, quickFilters, query);
 
     if (brandValue !== "ALL") {
-      req = req.eq("brand", brandValue);
+      req = req.filter("brand", "imatch", brandFilterPattern(brandValue));
     }
 
     return applySearchTier(req, plan, tier);
   }
 
   function mergeSearchBrands(previous, values) {
-    return Array.from(new Set([...previous, ...values].filter(Boolean)))
-      .sort((a, b) => a.localeCompare(b, "ru"));
+    return mergeBrandLabels([...previous,...values]);
   }
 
   function buildBrandsQuery(quickFilters, plan) {
@@ -325,8 +328,9 @@ export default function Page() {
       let result;
       if (searchGroupedRef.current) {
         const offset = reset ? 0 : rpcOffsetRef.current;
-        const args = groupedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
-        const { data, error } = await supabase.rpc(quickFilters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1", args).abortSignal(signal);
+        const selectedBrand=brandValue !== "ALL";
+        const args = selectedBrand ? brandedGroupedArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1) : groupedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
+        const { data, error } = await supabase.rpc(selectedBrand ? "search_offers_grouped_brand_v1" : quickFilters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1", args).abortSignal(signal);
         if (signal.aborted) return null;
         if (error) throw error;
         const incoming = unwrapGroupedOffers(data || []);
@@ -335,11 +339,12 @@ export default function Page() {
       }
       if (!result && !rpcFallbackRef.current) {
         const offset = reset ? 0 : rpcOffsetRef.current;
-        const args = normalizedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
+        const selectedBrand=brandValue !== "ALL";
+        const args = selectedBrand ? brandSearchArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1) : normalizedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
         const fields = isAdmin
           ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
           : "id,brand,pn,name,qty,price_byn,last_upload_at";
-        const { data, error } = await supabase.rpc(quickFilters.stockWide ? "search_offers_stock_v1" : plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
+        const { data, error } = await supabase.rpc(selectedBrand ? "search_offers_brand_v1" : quickFilters.stockWide ? "search_offers_stock_v1" : plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
         if (signal.aborted) return null;
         if (!error) {
           const incoming = data || [];
@@ -466,8 +471,9 @@ export default function Page() {
     const offset = first ? 0 : prev?.offset || 0;
     updateGroupDetail(key, {...prev, open:true, loading:true, error:"", rows:first ? [] : prev?.rows || [], offset});
     try {
-      const args = groupedRpcArgs(plan, brand, filters, offset, PAGE_SIZE + 1, key);
-      const {data,error} = await supabase.rpc(filters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1",args).abortSignal(signal);
+      const selectedBrand=brand !== "ALL";
+      const args = selectedBrand ? brandedGroupedArgs(plan, brand, filters, offset, PAGE_SIZE + 1,key) : groupedRpcArgs(plan, brand, filters, offset, PAGE_SIZE + 1, key);
+      const {data,error} = await supabase.rpc(selectedBrand ? "search_offers_grouped_brand_v1" : filters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1",args).abortSignal(signal);
       if (signal.aborted) return;
       if (error) throw error;
       const incoming = unwrapGroupedOffers(data || []);
@@ -636,9 +642,10 @@ export default function Page() {
     const rowKey=String(r.id || `${r.brand}-${r.pn}`);
     const copyPrice=priceForClipboard(r.price_byn);
     const qty=quantityPresentation(r.qty);
+    const shownBrand=brandNames.get(brandKey(r.brand)) || canonicalBrand(r.brand);
     return (
                       <tr key={renderKey} className={child ? "terminal-group-child" : r.offer_count > 1 ? "terminal-group-parent" : undefined}>
-                        <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
+                        <td data-label="Бренд" className="terminal-brand-cell" title={isAdmin && r.brand !== shownBrand ? `${shownBrand} (исходное: ${r.brand || "—"})` : shownBrand || "—"}><BrandLabel value={shownBrand} /></td>
                         <td data-label="P/N" className="terminal-pn-cell">{r.pn ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать P/N ${r.pn}`} title="Скопировать P/N" onClick={() => copyValue(String(r.pn).trim(), "P/N")}>{r.pn}</button> : "—"}</td>
                         <td data-label="Наименование" className="terminal-name-cell">
                           {child ? <div className="terminal-group-title"><span className="terminal-group-child-marker" aria-hidden="true">↳</span><span>{r.name || "—"}</span></div> : r.offer_count > 1 ? <div className="terminal-group-title"><button type="button" className="terminal-group-toggle" aria-expanded={!!groupDetails[r.group_key]?.open} aria-label={`${groupDetails[r.group_key]?.open ? "Свернуть" : "Раскрыть"} ${r.offer_count} предложений по ${r.pn}`} title={`${r.offer_count} совпавших предложений`} onClick={()=>toggleGroup(r)}><span aria-hidden="true">{groupDetails[r.group_key]?.open ? "▾" : "▸"}</span> {r.offer_count}</button><span>{r.name || "—"}</span></div> : r.name || "—"}
@@ -663,7 +670,7 @@ export default function Page() {
     const time = Date.parse(r.last_upload_at);
     return Number.isFinite(time) && (!latest || time > Date.parse(latest)) ? r.last_upload_at : latest;
   }, null);
-  const loadedBrandCount = new Set(rows.map(r => String(r.brand || "").trim().toLowerCase()).filter(Boolean)).size;
+  const loadedBrandCount = new Set(rows.map(r => brandKey(r.brand)).filter(Boolean)).size;
   const emptyText = canSearch
     ? loading ? "Идёт поиск..." : errorText || "Ничего не найдено. Попробуйте изменить запрос."
     : "Начните вводить запрос (минимум 2 символа) или выберите бренд.";
@@ -732,7 +739,7 @@ export default function Page() {
                 <Icon name="filter"/>
                 <select aria-label="Бренд" aria-busy={loadingBrands} value={brand} onChange={(e) => handleBrandChange(e.target.value)}>
                   <option value="ALL">Все бренды</option>
-                  {visibleBrands.map(b => <option key={b} value={b}>{b}</option>)}
+                  {visibleBrands.map(b => <option key={brandKey(b)} value={brandKey(b)}>{b}</option>)}
                 </select>
               </label>
               <button type="button" className="terminal-submit" onClick={() => handleSearchClick()} disabled={!canSearch || loading || loadingMore}>
