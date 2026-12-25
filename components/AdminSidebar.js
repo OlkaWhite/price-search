@@ -3,79 +3,44 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const items = [
-  { href: "/admin", label: "Дашборд" },
-  { href: "/admin/suppliers", label: "Поставщики" },
-  { href: "/admin/uploads", label: "Загрузка прайсов" },
-  { href: "/admin/upload-queue", label: "Массовая загрузка" },
-  { href: "/admin/export", label: "Выгрузка прайсов" },
-  { href: "/admin/client-prices", label: "Индивидуальные прайсы" },
-  { href: "/admin/orders", label: "Заказы" },
-  { href: "/admin/users", label: "Клиенты" },
-  { href: "/admin/analytics", label: "Аналитика" },
-  { href: "/admin/brands", label: "Бренды" },
-  { href: "/admin/settings", label: "Настройки" },
-  { href: "/admin/calculator", label: "Калькулятор" },
-  { href: "/admin/distkontrol", label: "DistKontrol" },
+const groups = [
+  { title: "УПРАВЛЕНИЕ", items: [
+    ["/admin", "Дашборд"],
+    ["/admin/analytics", "Аналитика"],
+    ["/admin/orders", "Заказы"],
+    ["/admin/users", "Клиенты"],
+  ]},
+  { title: "ПРАЙСЫ", items: [
+    ["/admin/suppliers", "Поставщики"],
+    ["/admin/uploads", "Загрузка прайсов"],
+    ["/admin/upload-queue", "Массовая загрузка"],
+    ["/admin/export", "Выгрузка прайсов"],
+    ["/admin/client-prices", "Индивидуальные прайсы"],
+    ["/admin/brands", "Бренды"],
+  ]},
+  { title: "ИНСТРУМЕНТЫ", items: [
+    ["/admin/calculator", "Калькулятор"],
+    ["/admin/distkontrol", "DistKontrol"],
+    ["/admin/settings", "Настройки"],
+  ]},
 ];
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-
   return (
-    <aside
-      style={{
-        width: 260,
-        minWidth: 260,
-        borderRight: "1px solid #e5e5e5",
-        background: "#fff",
-        padding: 16,
-        boxSizing: "border-box",
-      }}
-    >
-      <div
-        style={{
-          fontSize: 20,
-          fontWeight: 700,
-          marginBottom: 16,
-        }}
-      >
-        Админка
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gap: 8,
-        }}
-      >
-        {items.map((item) => {
-          const active =
-            item.href === "/admin"
-              ? pathname === "/admin"
-              : pathname.startsWith(item.href);
-
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              style={{
-                padding: "10px 12px",
-                border: "1px solid #ddd",
-                borderRadius: 10,
-                textDecoration: "none",
-                color: "#111",
-                background: active
-                  ? "#f3f3f3"
-                  : "#fff",
-                fontSize: 14,
-              }}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </div>
+    <aside className="portal-admin-sidebar">
+      <div className="portal-admin-title">Админка <span>PRO</span></div>
+      <nav aria-label="Разделы админки">
+        {groups.map(group => (
+          <div className="portal-admin-group" key={group.title}>
+            <div className="portal-admin-group-label">{group.title}</div>
+            {group.items.map(([href, label]) => {
+              const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
+              return <Link key={href} href={href} aria-current={active ? "page" : undefined}>{label}</Link>;
+            })}
+          </div>
+        ))}
+      </nav>
     </aside>
   );
 }

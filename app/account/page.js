@@ -496,7 +496,7 @@ export default function AccountPage() {
 
   if (!authReady || loading) {
     return (
-      <div style={pageWrapStyle}>
+      <div className="portal-secondary portal-account" style={pageWrapStyle}>
         <div style={pageInnerStyle}>
           <div style={{ display: "grid", gap: 16 }}>
             <div style={skeletonCardStyle} />
@@ -513,7 +513,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div style={pageWrapStyle}>
+    <div className="portal-secondary portal-account" style={pageWrapStyle}>
       <div style={pageInnerStyle}>
         <div
           style={{
@@ -527,7 +527,7 @@ export default function AccountPage() {
         >
           <div>
             <h1 style={{ margin: 0, fontSize: 32 }}>Личный кабинет</h1>
-            <p style={{ marginTop: 8, color: "#666" }}>
+            <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
               Профиль компании и ваши заявки
             </p>
           </div>
@@ -543,9 +543,9 @@ export default function AccountPage() {
               marginBottom: 16,
               padding: 12,
               borderRadius: 10,
-              border: "1px solid #cce5cc",
-              background: "#f3fff3",
-              color: "#2e6b2e"
+              border: "1px solid var(--terminal-green-border)",
+              background: "var(--terminal-green-light)",
+              color: "var(--terminal-green)"
             }}
           >
             {message}
@@ -558,16 +558,16 @@ export default function AccountPage() {
               marginBottom: 16,
               padding: 12,
               borderRadius: 10,
-              border: "1px solid #f1b5b5",
-              background: "#fff5f5",
-              color: "#9b1c1c"
+              border: "1px solid var(--terminal-error-border)",
+              background: "var(--terminal-error-light)",
+              color: "var(--terminal-error)"
             }}
           >
             {errorText}
           </div>
         )}
 
-        <div style={topGridStyle}>
+        <div className="portal-account-top" style={topGridStyle}>
           <div style={cardStyle}>
             <div
               style={{
@@ -599,7 +599,7 @@ export default function AccountPage() {
                   <input
                     value={profile?.email || user?.email || ""}
                     disabled
-                    style={{ ...inputStyle, background: "#f8f8f8", color: "#666" }}
+                    style={{ ...inputStyle, background: "var(--terminal-raised)", color: "var(--terminal-muted)" }}
                   />
                 </Field>
 
@@ -659,8 +659,8 @@ export default function AccountPage() {
                     disabled={savingProfile}
                     style={{
                       ...primaryButtonStyle,
-                      background: savingProfile ? "#ddd" : "#111",
-                      color: savingProfile ? "#333" : "#fff",
+                      background: savingProfile ? "var(--terminal-raised)" : "var(--terminal-accent)",
+                      color: savingProfile ? "var(--terminal-text)" : "var(--terminal-accent-text)",
                       cursor: savingProfile ? "default" : "pointer"
                     }}
                   >
@@ -694,7 +694,7 @@ export default function AccountPage() {
             <h2 style={{ marginTop: 0, marginBottom: 18 }}>Мои заявки</h2>
 
             {orders.length === 0 ? (
-              <div style={{ color: "#666" }}>Заявок пока нет.</div>
+              <div style={{ color: "var(--terminal-muted)" }}>Заявок пока нет.</div>
             ) : (
               <div style={{ display: "grid", gap: 16 }}>
                 {orders.map((order) => {
@@ -706,13 +706,13 @@ export default function AccountPage() {
                     <div
                       key={order.id}
                       style={{
-                        border: "1px solid #e6e3dc",
+                        border: "1px solid var(--terminal-border)",
                         borderRadius: 14,
                         padding: 16,
-                        background: "#f7f6f2"
+                        background: "var(--terminal-raised)"
                       }}
                     >
-                      <div
+                      <div className="portal-responsive-grid"
                         style={{
                           display: "grid",
                           gridTemplateColumns: "minmax(320px, 1fr) minmax(240px, 380px) auto",
@@ -734,7 +734,7 @@ export default function AccountPage() {
                               width: "100%",
                               maxWidth: 380,
                               padding: "10px 12px",
-                              border: "1px solid #ccc",
+                              border: "1px solid var(--terminal-border)",
                               borderRadius: 10,
                               fontSize: 14,
                               resize: "vertical",
@@ -746,7 +746,7 @@ export default function AccountPage() {
                             {order.customer_comment ? (
                               <InfoRow label="Комментарий к заявке" value={order.customer_comment} />
                             ) : (
-                              <div style={{ fontSize: 13, color: "#888", paddingTop: 4 }}>
+                              <div style={{ fontSize: 13, color: "var(--terminal-muted)", paddingTop: 4 }}>
                                 Без комментария
                               </div>
                             )}
@@ -773,9 +773,9 @@ export default function AccountPage() {
                                 display: "inline-block",
                                 padding: "10px 12px",
                                 borderRadius: 10,
-                                border: "1px solid #b7dfb7",
-                                background: "#e8f8e8",
-                                color: "#1d6b1d",
+                                border: "1px solid var(--terminal-green-border)",
+                                background: "var(--terminal-green-light)",
+                                color: "var(--terminal-green)",
                                 textDecoration: "none",
                                 fontSize: 14
                               }}
@@ -788,9 +788,9 @@ export default function AccountPage() {
                               disabled={requestingInvoiceId === order.id || order.invoice_requested}
                               style={{
                                 ...secondaryButtonStyle,
-                                border: order.invoice_requested ? "1px solid #d8d8d8" : "1px solid #111",
-                                background: order.invoice_requested ? "#f3f3f3" : "#fff",
-                                color: "#111",
+                                border: order.invoice_requested ? "1px solid var(--terminal-border)" : "1px solid var(--terminal-border)",
+                                background: order.invoice_requested ? "var(--terminal-raised)" : "var(--terminal-surface)",
+                                color: "var(--terminal-text)",
                                 cursor:
                                   requestingInvoiceId === order.id || order.invoice_requested
                                     ? "default"
@@ -824,9 +824,9 @@ export default function AccountPage() {
                             disabled
                             style={{
                               ...secondaryButtonStyle,
-                              border: "1px solid #ddd",
-                              background: "#f2f2f2",
-                              color: "#999",
+                              border: "1px solid var(--terminal-border)",
+                              background: "var(--terminal-raised)",
+                              color: "var(--terminal-muted)",
                               cursor: "not-allowed"
                             }}
                           >
@@ -847,14 +847,14 @@ export default function AccountPage() {
                             <div
                               key={item.id}
                               style={{
-                                border: "1px solid #ece7dd",
+                                border: "1px solid var(--terminal-border)",
                                 borderRadius: 12,
                                 padding: 12,
-                                background: "#fcfbf8"
+                                background: "var(--terminal-surface)"
                               }}
                             >
                               {!isEditing ? (
-                                <div
+                                <div className="portal-responsive-grid"
                                   style={{
                                     display: "grid",
                                     gridTemplateColumns: "120px 160px minmax(260px, 1fr) 120px 90px 140px 160px",
@@ -876,7 +876,7 @@ export default function AccountPage() {
                                   </div>
                                 </div>
                               ) : (
-                                <div
+                                <div className="portal-responsive-grid"
                                   style={{
                                     display: "grid",
                                     gridTemplateColumns: "120px 160px minmax(220px, 1fr) 120px 120px 170px 140px",
@@ -939,9 +939,9 @@ export default function AccountPage() {
                                     style={{
                                       padding: "8px 10px",
                                       borderRadius: 10,
-                                      border: "1px solid #e3b7b7",
-                                      background: "#fff",
-                                      color: "#a22",
+                                      border: "1px solid var(--terminal-error-border)",
+                                      background: "var(--terminal-surface)",
+                                      color: "var(--terminal-error)",
                                       cursor: "pointer",
                                       fontSize: 13,
                                       width: "100%"
@@ -957,7 +957,7 @@ export default function AccountPage() {
                       </div>
 
                       {(order.order_items || []).length === 0 ? (
-                        <div style={{ marginTop: 12, color: "#a22", fontSize: 14 }}>
+                        <div style={{ marginTop: 12, color: "var(--terminal-error)", fontSize: 14 }}>
                           В заявке не осталось позиций.
                         </div>
                       ) : null}
@@ -982,9 +982,9 @@ export default function AccountPage() {
                               disabled
                               style={{
                                 ...secondaryButtonStyle,
-                                border: "1px solid #ddd",
-                                background: "#f2f2f2",
-                                color: "#999",
+                                border: "1px solid var(--terminal-border)",
+                                background: "var(--terminal-raised)",
+                                color: "var(--terminal-muted)",
                                 cursor: "not-allowed"
                               }}
                             >
@@ -1005,8 +1005,8 @@ export default function AccountPage() {
                               disabled={savingOrderId === order.id}
                               style={{
                                 ...primaryButtonStyle,
-                                background: savingOrderId === order.id ? "#ddd" : "#111",
-                                color: savingOrderId === order.id ? "#333" : "#fff",
+                                background: savingOrderId === order.id ? "var(--terminal-raised)" : "var(--terminal-accent)",
+                                color: savingOrderId === order.id ? "var(--terminal-text)" : "var(--terminal-accent-text)",
                                 cursor: savingOrderId === order.id ? "default" : "pointer"
                               }}
                             >
@@ -1045,16 +1045,16 @@ function calcOrderTotal(order) {
 
 function StatusBadge({ status }) {
   const map = {
-    new: { label: "Новая", bg: "#eef6ff", color: "#1d4ed8" },
-    in_progress: { label: "В работе", bg: "#fff7ed", color: "#c2410c" },
-    processed: { label: "Обработана", bg: "#ecfdf5", color: "#15803d" },
-    canceled: { label: "Отменена", bg: "#fef2f2", color: "#b91c1c" }
+    new: { label: "Новая", bg: "var(--terminal-info-light)", color: "var(--terminal-info)" },
+    in_progress: { label: "В работе", bg: "var(--terminal-amber-light)", color: "var(--terminal-amber)" },
+    processed: { label: "Обработана", bg: "var(--terminal-green-light)", color: "var(--terminal-green)" },
+    canceled: { label: "Отменена", bg: "var(--terminal-error-light)", color: "var(--terminal-error)" }
   };
 
   const item = map[status] || {
     label: STATUS_LABELS[status] || status,
-    bg: "#f3f4f6",
-    color: "#374151"
+    bg: "var(--terminal-raised)",
+    color: "var(--terminal-sub)"
   };
 
   return (
@@ -1078,7 +1078,7 @@ function StatusBadge({ status }) {
 function Field({ label, children }) {
   return (
     <div>
-      <div style={{ marginBottom: 8, fontSize: 13, color: "#666" }}>{label}</div>
+      <div style={{ marginBottom: 8, fontSize: 13, color: "var(--terminal-muted)" }}>{label}</div>
       {children}
     </div>
   );
@@ -1087,7 +1087,7 @@ function Field({ label, children }) {
 function InfoRow({ label, value }) {
   return (
     <div>
-      <div style={{ fontSize: 12, color: "#666", marginBottom: 2 }}>{label}</div>
+      <div style={{ fontSize: 12, color: "var(--terminal-muted)", marginBottom: 2 }}>{label}</div>
       <div
         style={{
           fontSize: 14,
@@ -1108,7 +1108,7 @@ const pageWrapStyle = {
 };
 
 const pageInnerStyle = {
-  width: "98vw",
+  width: "100%",
   maxWidth: 2240,
   margin: "0 auto"
 };
@@ -1121,9 +1121,9 @@ const topGridStyle = {
 };
 
 const cardStyle = {
-  border: "1px solid #e5e5e5",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 16,
-  background: "#fff",
+  background: "var(--terminal-surface)",
   padding: 20,
   minWidth: 0
 };
@@ -1131,14 +1131,14 @@ const cardStyle = {
 const skeletonCardStyle = {
   height: 120,
   borderRadius: 16,
-  background: "#f3f3f3",
-  border: "1px solid #ececec"
+  background: "var(--terminal-raised)",
+  border: "1px solid var(--terminal-border)"
 };
 
 const inputStyle = {
   width: "100%",
   padding: "10px 12px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -1147,7 +1147,7 @@ const inputStyle = {
 const cellInputStyle = {
   width: "100%",
   padding: "8px 10px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -1156,9 +1156,9 @@ const cellInputStyle = {
 const primaryButtonStyle = {
   padding: "10px 14px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#111",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   fontSize: 14,
   cursor: "pointer"
 };
@@ -1166,9 +1166,9 @@ const primaryButtonStyle = {
 const secondaryButtonStyle = {
   padding: "10px 14px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#fff",
-  color: "#111",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-surface)",
+  color: "var(--terminal-text)",
   cursor: "pointer",
   fontSize: 14
 };

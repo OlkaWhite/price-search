@@ -63,13 +63,13 @@ function Card({ title, value }) {
   return (
     <div
       style={{
-        border: "1px solid #e5e5e5",
+        border: "1px solid var(--terminal-border)",
         borderRadius: 16,
         padding: 20,
-        background: "#fff"
+        background: "var(--terminal-surface)"
       }}
     >
-      <div style={{ color: "#666", marginBottom: 8 }}>{title}</div>
+      <div style={{ color: "var(--terminal-muted)", marginBottom: 8 }}>{title}</div>
       <div style={{ fontSize: 32, fontWeight: 700 }}>{value}</div>
     </div>
   );

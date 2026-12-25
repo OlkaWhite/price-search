@@ -169,7 +169,7 @@ marginBottom: 20
 >
 <div>
 <h1 style={{ margin: 0 }}>Клиенты</h1>
-<p style={{ marginTop: 8, color: "#666" }}>
+<p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
 Профили пользователей, заказы и поисковая активность
 </p>
 </div>
@@ -179,9 +179,9 @@ onClick={loadUsersData}
 style={{
 padding: "10px 14px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 14
 }}
@@ -196,16 +196,16 @@ style={{
 marginBottom: 16,
 padding: 12,
 borderRadius: 10,
-border: "1px solid #f1b5b5",
-background: "#fff5f5",
-color: "#9b1c1c"
+border: "1px solid var(--terminal-error-border)",
+background: "var(--terminal-error-light)",
+color: "var(--terminal-error)"
 }}
 >
 {errorText}
 </div>
 )}
 
-<div
+<div className="portal-responsive-grid"
 style={{
 display: "grid",
 gridTemplateColumns: selectedUser ? "1.15fr 0.85fr" : "1fr",
@@ -214,16 +214,16 @@ gap: 20
 >
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 overflow: "hidden"
 }}
 >
 {loading ? (
 <div style={{ padding: 20 }}>Загружаю клиентов...</div>
 ) : usersWithStats.length === 0 ? (
-<div style={{ padding: 20, color: "#666" }}>Клиентов пока нет.</div>
+<div style={{ padding: 20, color: "var(--terminal-muted)" }}>Клиентов пока нет.</div>
 ) : (
 <div style={{ overflowX: "auto" }}>
 <table
@@ -249,8 +249,8 @@ key={h}
 style={{
 textAlign: "left",
 padding: "12px 10px",
-borderBottom: "1px solid #eee",
-background: "#fafafa",
+borderBottom: "1px solid var(--terminal-border)",
+background: "var(--terminal-raised)",
 whiteSpace: "nowrap"
 }}
 >
@@ -267,7 +267,7 @@ return (
 <tr
 key={user.id}
 style={{
-background: active ? "#f7f7f7" : "#fff"
+background: active ? "var(--terminal-raised)" : "var(--terminal-surface)"
 }}
 >
 <td style={tdStyle}>{user.email || "—"}</td>
@@ -275,7 +275,7 @@ background: active ? "#f7f7f7" : "#fff"
 <div style={{ fontWeight: 600 }}>
 {user.company_name || "—"}
 </div>
-<div style={{ color: "#666", fontSize: 13 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13 }}>
 {user.contact_name || "—"}
 </div>
 </td>
@@ -303,9 +303,9 @@ style={smallButtonStyle}
 {selectedUser && (
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 padding: 20,
 alignSelf: "start"
 }}
@@ -365,7 +365,7 @@ selectedUser.lastSearchAt
 <div style={{ marginTop: 22 }}>
 <h3 style={{ marginTop: 0 }}>Заказы клиента</h3>
 {selectedUserOrders.length === 0 ? (
-<div style={{ color: "#666" }}>Заказов пока нет.</div>
+<div style={{ color: "var(--terminal-muted)" }}>Заказов пока нет.</div>
 ) : (
 <div style={{ display: "grid", gap: 10 }}>
 {selectedUserOrders.slice(0, 10).map((order) => {
@@ -385,7 +385,7 @@ return (
 <div
 key={order.id}
 style={{
-border: "1px solid #eee",
+border: "1px solid var(--terminal-border)",
 borderRadius: 12,
 padding: 12
 }}
@@ -393,13 +393,13 @@ padding: 12
 <div style={{ fontWeight: 700 }}>
 Заказ #{order.id}
 </div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 {new Date(order.created_at).toLocaleString()}
 </div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 Статус: {order.status}
 </div>
-<div style={{ color: "#111", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-text)", fontSize: 13, marginTop: 4 }}>
 Сумма: {total.toFixed(2)} BYN
 </div>
 </div>
@@ -412,23 +412,23 @@ padding: 12
 <div style={{ marginTop: 22 }}>
 <h3 style={{ marginTop: 0 }}>Что ищет чаще всего</h3>
 {selectedUserTopQueries.length === 0 ? (
-<div style={{ color: "#666" }}>Поисков пока нет.</div>
+<div style={{ color: "var(--terminal-muted)" }}>Поисков пока нет.</div>
 ) : (
 <div style={{ display: "grid", gap: 10 }}>
 {selectedUserTopQueries.map((item) => (
 <div
 key={item.query}
 style={{
-border: "1px solid #eee",
+border: "1px solid var(--terminal-border)",
 borderRadius: 12,
 padding: 12
 }}
 >
 <div style={{ fontWeight: 700 }}>{item.query}</div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 Поисков: {item.count}
 </div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 Без результатов: {item.noResults}
 </div>
 </div>
@@ -440,14 +440,14 @@ padding: 12
 <div style={{ marginTop: 22 }}>
 <h3 style={{ marginTop: 0 }}>Последние поиски</h3>
 {selectedUserSearches.length === 0 ? (
-<div style={{ color: "#666" }}>Поисков пока нет.</div>
+<div style={{ color: "var(--terminal-muted)" }}>Поисков пока нет.</div>
 ) : (
 <div style={{ display: "grid", gap: 10 }}>
 {selectedUserSearches.slice(0, 10).map((item) => (
 <div
 key={item.id}
 style={{
-border: "1px solid #eee",
+border: "1px solid var(--terminal-border)",
 borderRadius: 12,
 padding: 12
 }}
@@ -455,10 +455,10 @@ padding: 12
 <div style={{ fontWeight: 700 }}>
 {item.query_text || "—"}
 </div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 {new Date(item.created_at).toLocaleString()}
 </div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 Результатов: {item.results_count}
 </div>
 </div>
@@ -476,7 +476,7 @@ padding: 12
 function InfoRow({ label, value }) {
 return (
 <div>
-<div style={{ fontSize: 12, color: "#666", marginBottom: 2 }}>{label}</div>
+<div style={{ fontSize: 12, color: "var(--terminal-muted)", marginBottom: 2 }}>{label}</div>
 <div style={{ fontSize: 14 }}>{value}</div>
 </div>
 );
@@ -484,16 +484,16 @@ return (
 
 const tdStyle = {
 padding: "12px 10px",
-borderBottom: "1px solid #eee",
+borderBottom: "1px solid var(--terminal-border)",
 verticalAlign: "top"
 };
 
 const smallButtonStyle = {
 padding: "8px 10px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 13
 };
@@ -501,9 +501,9 @@ fontSize: 13
 const smallGhostButtonStyle = {
 padding: "8px 10px",
 borderRadius: 10,
-border: "1px solid #ccc",
-background: "#fff",
-color: "#111",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-surface)",
+color: "var(--terminal-text)",
 cursor: "pointer",
 fontSize: 13
 };

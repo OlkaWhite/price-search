@@ -95,7 +95,7 @@ export default function AdminSettingsPage() {
     <div>
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Настройки</h1>
-        <p style={{ marginTop: 8, color: "#666" }}>
+        <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
           Глобальные курсы валют и системные параметры
         </p>
       </div>
@@ -106,9 +106,9 @@ export default function AdminSettingsPage() {
             marginBottom: 16,
             padding: 12,
             borderRadius: 10,
-            border: "1px solid #cce5cc",
-            background: "#f3fff3",
-            color: "#2e6b2e"
+            border: "1px solid var(--terminal-green-border)",
+            background: "var(--terminal-green-light)",
+            color: "var(--terminal-green)"
           }}
         >
           {message}
@@ -121,9 +121,9 @@ export default function AdminSettingsPage() {
             marginBottom: 16,
             padding: 12,
             borderRadius: 10,
-            border: "1px solid #f1b5b5",
-            background: "#fff5f5",
-            color: "#9b1c1c"
+            border: "1px solid var(--terminal-error-border)",
+            background: "var(--terminal-error-light)",
+            color: "var(--terminal-error)"
           }}
         >
           {errorText}
@@ -140,9 +140,9 @@ export default function AdminSettingsPage() {
       >
         <div
           style={{
-            border: "1px solid #e5e5e5",
+            border: "1px solid var(--terminal-border)",
             borderRadius: 16,
-            background: "#fff",
+            background: "var(--terminal-surface)",
             padding: 20
           }}
         >
@@ -189,9 +189,9 @@ placeholder="Например: 0.0363"
 
         <div
           style={{
-            border: "1px solid #e5e5e5",
+            border: "1px solid var(--terminal-border)",
             borderRadius: 16,
-            background: "#fff",
+            background: "var(--terminal-surface)",
             padding: 20
           }}
         >
@@ -220,9 +220,9 @@ placeholder="Например: 0.0363"
             style={{
               padding: "12px 16px",
               borderRadius: 10,
-              border: "1px solid #111",
-              background: saving ? "#ddd" : "#111",
-              color: saving ? "#333" : "#fff",
+              border: "1px solid var(--terminal-border)",
+              background: saving ? "var(--terminal-raised)" : "var(--terminal-accent)",
+              color: saving ? "var(--terminal-text)" : "var(--terminal-accent-text)",
               cursor: saving ? "default" : "pointer",
               fontSize: 14
             }}
@@ -238,7 +238,7 @@ placeholder="Например: 0.0363"
 const inputStyle = {
   width: "100%",
   padding: "10px 12px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -247,5 +247,5 @@ const inputStyle = {
 const hintStyle = {
   marginTop: 8,
   fontSize: 12,
-  color: "#666"
+  color: "var(--terminal-muted)"
 };

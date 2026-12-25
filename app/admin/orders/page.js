@@ -482,7 +482,7 @@ export default function AdminOrdersPage() {
       >
         <div>
           <h1 style={{ margin: 0 }}>Заказы</h1>
-          <p style={{ marginTop: 8, color: "#666" }}>
+          <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
             Все заявки клиентов с деталями и обработкой
           </p>
         </div>
@@ -493,7 +493,7 @@ export default function AdminOrdersPage() {
             onChange={(e) => setStatusFilter(e.target.value)}
             style={{
               padding: "10px 12px",
-              border: "1px solid #ccc",
+              border: "1px solid var(--terminal-border)",
               borderRadius: 10,
               fontSize: 14
             }}
@@ -516,10 +516,10 @@ export default function AdminOrdersPage() {
           style={{
             marginBottom: 16,
             padding: 12,
-            border: "1px solid #cce5cc",
+            border: "1px solid var(--terminal-green-border)",
             borderRadius: 10,
-            background: "#f3fff3",
-            color: "#2e6b2e"
+            background: "var(--terminal-green-light)",
+            color: "var(--terminal-green)"
           }}
         >
           {message}
@@ -531,10 +531,10 @@ export default function AdminOrdersPage() {
           style={{
             marginBottom: 16,
             padding: 12,
-            border: "1px solid #f1b5b5",
+            border: "1px solid var(--terminal-error-border)",
             borderRadius: 10,
-            background: "#fff5f5",
-            color: "#9b1c1c"
+            background: "var(--terminal-error-light)",
+            color: "var(--terminal-error)"
           }}
         >
           {errorText}
@@ -559,16 +559,16 @@ export default function AdminOrdersPage() {
 
       <div
         style={{
-          border: "1px solid #e5e5e5",
+          border: "1px solid var(--terminal-border)",
           borderRadius: 16,
-          background: "#fff",
+          background: "var(--terminal-surface)",
           overflow: "hidden"
         }}
       >
         {loading ? (
           <div style={{ padding: 20 }}>Загружаю заказы...</div>
         ) : orders.length === 0 ? (
-          <div style={{ padding: 20, color: "#666" }}>Заказов пока нет.</div>
+          <div style={{ padding: 20, color: "var(--terminal-muted)" }}>Заказов пока нет.</div>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table
@@ -617,10 +617,10 @@ export default function AdminOrdersPage() {
                         <div style={{ fontWeight: 600 }}>
                           {order.customer_name || "—"}
                         </div>
-                        <div style={{ color: "#666", fontSize: 13 }}>
+                        <div style={{ color: "var(--terminal-muted)", fontSize: 13 }}>
                           {order.profile?.company_name || "—"}
                         </div>
-                        <div style={{ color: "#666", fontSize: 13 }}>
+                        <div style={{ color: "var(--terminal-muted)", fontSize: 13 }}>
                           {order.customer_contact || "—"}
                         </div>
                       </td>
@@ -681,9 +681,9 @@ export default function AdminOrdersPage() {
             style={{
               width: "96vw",
               maxWidth: 1900,
-              background: "#fff",
+              background: "var(--terminal-surface)",
               borderRadius: 18,
-              border: "1px solid #e5e5e5",
+              border: "1px solid var(--terminal-border)",
               boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
               padding: 24,
               boxSizing: "border-box"
@@ -710,7 +710,7 @@ export default function AdminOrdersPage() {
               </button>
             </div>
 
-            <div
+            <div className="portal-responsive-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: "minmax(320px, 390px) minmax(0, 1fr)",
@@ -720,10 +720,10 @@ export default function AdminOrdersPage() {
             >
               <div
                 style={{
-                  border: "1px solid #eee",
+                  border: "1px solid var(--terminal-border)",
                   borderRadius: 14,
                   padding: 16,
-                  background: "#fafafa"
+                  background: "var(--terminal-raised)"
                 }}
               >
                 <div style={{ display: "grid", gap: 10 }}>
@@ -854,8 +854,8 @@ export default function AdminOrdersPage() {
                     disabled={saving}
                     style={{
                       ...mainButtonStyle,
-                      background: saving ? "#ddd" : "#111",
-                      color: saving ? "#333" : "#fff",
+                      background: saving ? "var(--terminal-raised)" : "var(--terminal-accent)",
+                      color: saving ? "var(--terminal-text)" : "var(--terminal-accent-text)",
                       cursor: saving ? "default" : "pointer"
                     }}
                   >
@@ -868,9 +868,9 @@ export default function AdminOrdersPage() {
                     style={{
                       padding: "10px 14px",
                       borderRadius: 10,
-                      border: "1px solid #c62828",
-                      background: "#fff",
-                      color: "#c62828",
+                      border: "1px solid var(--terminal-error)",
+                      background: "var(--terminal-surface)",
+                      color: "var(--terminal-error)",
                       cursor: saving ? "default" : "pointer",
                       fontSize: 14
                     }}
@@ -882,10 +882,10 @@ export default function AdminOrdersPage() {
 
               <div
                 style={{
-                  border: "1px solid #eee",
+                  border: "1px solid var(--terminal-border)",
                   borderRadius: 14,
                   padding: 16,
-                  background: "#fff",
+                  background: "var(--terminal-surface)",
                   minWidth: 0,
                   overflowX: "auto"
                 }}
@@ -915,9 +915,9 @@ export default function AdminOrdersPage() {
                     gap: 12,
                     alignItems: "center",
                     padding: "0 12px 10px",
-                    borderBottom: "1px solid #eee",
+                    borderBottom: "1px solid var(--terminal-border)",
                     marginBottom: 10,
-                    color: "#666",
+                    color: "var(--terminal-muted)",
                     fontSize: 12,
                     fontWeight: 700,
                     textTransform: "uppercase",
@@ -935,17 +935,17 @@ export default function AdminOrdersPage() {
                 </div>
 
                 {(selectedOrder.order_items || []).length === 0 ? (
-                  <div style={{ color: "#666" }}>Позиции в заказе не найдены.</div>
+                  <div style={{ color: "var(--terminal-muted)" }}>Позиции в заказе не найдены.</div>
                 ) : (
                   <div style={{ display: "grid", gap: 10 }}>
                     {(selectedOrder.order_items || []).map((item) => (
                       <div
                         key={item.id}
                         style={{
-                          border: "1px solid #eee",
+                          border: "1px solid var(--terminal-border)",
                           borderRadius: 12,
                           padding: 12,
-                          background: "#fafafa"
+                          background: "var(--terminal-raised)"
                         }}
                       >
                         <div
@@ -1026,9 +1026,9 @@ export default function AdminOrdersPage() {
                             style={{
                               padding: "8px 10px",
                               borderRadius: 10,
-                              border: "1px solid #e3b7b7",
-                              background: "#fff",
-                              color: "#a22",
+                              border: "1px solid var(--terminal-error-border)",
+                              background: "var(--terminal-surface)",
+                              color: "var(--terminal-error)",
                               cursor: "pointer",
                               fontSize: 13,
                               width: "100%"
@@ -1063,16 +1063,16 @@ function calcOrderTotal(order) {
 
 function StatusBadge({ status }) {
   const map = {
-    new: { label: "Новая", bg: "#eef6ff", color: "#1d4ed8" },
-    in_progress: { label: "В работе", bg: "#fff7ed", color: "#c2410c" },
-    processed: { label: "Обработана", bg: "#ecfdf5", color: "#15803d" },
-    canceled: { label: "Отменена", bg: "#fef2f2", color: "#b91c1c" }
+    new: { label: "Новая", bg: "var(--terminal-info-light)", color: "var(--terminal-info)" },
+    in_progress: { label: "В работе", bg: "var(--terminal-amber-light)", color: "var(--terminal-amber)" },
+    processed: { label: "Обработана", bg: "var(--terminal-green-light)", color: "var(--terminal-green)" },
+    canceled: { label: "Отменена", bg: "var(--terminal-error-light)", color: "var(--terminal-error)" }
   };
 
   const item = map[status] || {
     label: status,
-    bg: "#f3f4f6",
-    color: "#374151"
+    bg: "var(--terminal-raised)",
+    color: "var(--terminal-sub)"
   };
 
   return (
@@ -1094,9 +1094,9 @@ function StatusBadge({ status }) {
 
 function BoolBadge({ value, trueLabel, falseLabel, trueTone, falseTone }) {
   const toneMap = {
-    success: { bg: "#e8f8e8", color: "#1d6b1d", border: "#b7dfb7" },
-    danger: { bg: "#fff1f1", color: "#b42318", border: "#efc1c1" },
-    neutral: { bg: "#f4f4f5", color: "#444", border: "#ddd" }
+    success: { bg: "var(--terminal-green-light)", color: "var(--terminal-green)", border: "var(--terminal-green-border)" },
+    danger: { bg: "var(--terminal-error-light)", color: "var(--terminal-error)", border: "var(--terminal-error-border)" },
+    neutral: { bg: "var(--terminal-raised)", color: "var(--terminal-sub)", border: "var(--terminal-border)" }
   };
 
   const tone = value ? toneMap[trueTone] : toneMap[falseTone];
@@ -1141,13 +1141,13 @@ function StatCard({ title, value }) {
   return (
     <div
       style={{
-        border: "1px solid #e5e5e5",
+        border: "1px solid var(--terminal-border)",
         borderRadius: 16,
         padding: 18,
-        background: "#fff"
+        background: "var(--terminal-surface)"
       }}
     >
-      <div style={{ color: "#666", marginBottom: 8, fontSize: 13 }}>{title}</div>
+      <div style={{ color: "var(--terminal-muted)", marginBottom: 8, fontSize: 13 }}>{title}</div>
       <div style={{ fontSize: 26, fontWeight: 700 }}>{value}</div>
     </div>
   );
@@ -1156,23 +1156,23 @@ function StatCard({ title, value }) {
 const thStyle = {
   textAlign: "left",
   padding: "12px 10px",
-  borderBottom: "1px solid #eee",
-  background: "#fafafa",
+  borderBottom: "1px solid var(--terminal-border)",
+  background: "var(--terminal-raised)",
   whiteSpace: "nowrap"
 };
 
 const tdStyle = {
   padding: "12px 10px",
-  borderBottom: "1px solid #eee",
+  borderBottom: "1px solid var(--terminal-border)",
   verticalAlign: "top"
 };
 
 const mainButtonStyle = {
   padding: "10px 14px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#111",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   cursor: "pointer",
   fontSize: 14
 };
@@ -1180,9 +1180,9 @@ const mainButtonStyle = {
 const smallButtonStyle = {
   padding: "8px 10px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#111",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   cursor: "pointer",
   fontSize: 13
 };
@@ -1190,16 +1190,16 @@ const smallButtonStyle = {
 const smallGhostButtonStyle = {
   padding: "8px 10px",
   borderRadius: 10,
-  border: "1px solid #ccc",
-  background: "#fff",
-  color: "#111",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-surface)",
+  color: "var(--terminal-text)",
   cursor: "pointer",
   fontSize: 13
 };
 
 const compactLabelStyle = {
   fontSize: 12,
-  color: "#666",
+  color: "var(--terminal-muted)",
   fontWeight: 600
 };
 
@@ -1217,7 +1217,7 @@ const sectionTitleStyle = {
 const fullControlStyle = {
   width: "100%",
   padding: "10px 12px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -1226,7 +1226,7 @@ const fullControlStyle = {
 const cellInputStyle = {
   width: "100%",
   padding: "8px 10px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"

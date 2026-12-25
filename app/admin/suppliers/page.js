@@ -209,7 +209,7 @@ export default function AdminSuppliersPage() {
     <div>
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Поставщики</h1>
-        <p style={{ marginTop: 8, color: "#666" }}>
+        <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
           Управление поставщиками, типами прайсов и параметрами расчёта
         </p>
       </div>
@@ -220,9 +220,9 @@ export default function AdminSuppliersPage() {
             marginBottom: 16,
             padding: 12,
             borderRadius: 10,
-            border: "1px solid #cce5cc",
-            background: "#f3fff3",
-            color: "#2e6b2e"
+            border: "1px solid var(--terminal-green-border)",
+            background: "var(--terminal-green-light)",
+            color: "var(--terminal-green)"
           }}
         >
           {message}
@@ -235,16 +235,16 @@ export default function AdminSuppliersPage() {
             marginBottom: 16,
             padding: 12,
             borderRadius: 10,
-            border: "1px solid #f1b5b5",
-            background: "#fff5f5",
-            color: "#9b1c1c"
+            border: "1px solid var(--terminal-error-border)",
+            background: "var(--terminal-error-light)",
+            color: "var(--terminal-error)"
           }}
         >
           {errorText}
         </div>
       )}
 
-      <div
+      <div className="portal-responsive-grid"
         style={{
           display: "grid",
           gridTemplateColumns: selectedSupplier ? "1.2fr 0.8fr" : "1fr",
@@ -253,16 +253,16 @@ export default function AdminSuppliersPage() {
       >
         <div
           style={{
-            border: "1px solid #e5e5e5",
+            border: "1px solid var(--terminal-border)",
             borderRadius: 16,
-            background: "#fff",
+            background: "var(--terminal-surface)",
             overflow: "hidden"
           }}
         >
           {loading ? (
             <div style={{ padding: 20 }}>Загружаю поставщиков...</div>
           ) : suppliers.length === 0 ? (
-            <div style={{ padding: 20, color: "#666" }}>Поставщиков пока нет.</div>
+            <div style={{ padding: 20, color: "var(--terminal-muted)" }}>Поставщиков пока нет.</div>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table
@@ -289,8 +289,8 @@ export default function AdminSuppliersPage() {
                         style={{
                           textAlign: "left",
                           padding: "12px 10px",
-                          borderBottom: "1px solid #eee",
-                          background: "#fafafa",
+                          borderBottom: "1px solid var(--terminal-border)",
+                          background: "var(--terminal-raised)",
                           whiteSpace: "nowrap"
                         }}
                       >
@@ -307,7 +307,7 @@ export default function AdminSuppliersPage() {
                       <tr
                         key={item.id}
                         style={{
-                          background: active ? "#f7f7f7" : "#fff"
+                          background: active ? "var(--terminal-raised)" : "var(--terminal-surface)"
                         }}
                       >
                         <td style={tdStyle}>{item.id}</td>
@@ -340,9 +340,9 @@ export default function AdminSuppliersPage() {
         {selectedSupplier && (
           <div
             style={{
-              border: "1px solid #e5e5e5",
+              border: "1px solid var(--terminal-border)",
               borderRadius: 16,
-              background: "#fff",
+              background: "var(--terminal-surface)",
               padding: 20,
               alignSelf: "start"
             }}
@@ -459,7 +459,7 @@ export default function AdminSuppliersPage() {
               </Field>
 
               <Field label="Последняя загрузка">
-                <div style={{ fontSize: 14, color: "#444" }}>
+                <div style={{ fontSize: 14, color: "var(--terminal-sub)" }}>
                   {formatDateTime(selectedSupplier.last_upload_at)}
                 </div>
               </Field>
@@ -474,7 +474,7 @@ export default function AdminSuppliersPage() {
                     width: "100%",
                     minHeight: 120,
                     padding: "10px 12px",
-                    border: "1px solid #ccc",
+                    border: "1px solid var(--terminal-border)",
                     borderRadius: 10,
                     fontSize: 14,
                     boxSizing: "border-box",
@@ -498,9 +498,9 @@ export default function AdminSuppliersPage() {
                 style={{
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: "1px solid #111",
-                  background: saving || deletingPrice ? "#ddd" : "#111",
-                  color: saving || deletingPrice ? "#333" : "#fff",
+                  border: "1px solid var(--terminal-border)",
+                  background: saving || deletingPrice ? "var(--terminal-raised)" : "var(--terminal-accent)",
+                  color: saving || deletingPrice ? "var(--terminal-text)" : "var(--terminal-accent-text)",
                   cursor: saving || deletingPrice ? "default" : "pointer",
                   fontSize: 14
                 }}
@@ -514,9 +514,9 @@ export default function AdminSuppliersPage() {
                 style={{
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: "1px solid #b91c1c",
-                  background: deletingPrice ? "#f3f4f6" : "#fff",
-                  color: "#b91c1c",
+                  border: "1px solid var(--terminal-error)",
+                  background: deletingPrice ? "var(--terminal-raised)" : "var(--terminal-surface)",
+                  color: "var(--terminal-error)",
                   cursor: saving || deletingPrice ? "default" : "pointer",
                   fontSize: 14,
                   fontWeight: 600
@@ -535,7 +535,7 @@ export default function AdminSuppliersPage() {
 function Field({ label, children }) {
   return (
     <div>
-      <div style={{ marginBottom: 8, fontSize: 13, color: "#666" }}>{label}</div>
+      <div style={{ marginBottom: 8, fontSize: 13, color: "var(--terminal-muted)" }}>{label}</div>
       {children}
     </div>
   );
@@ -544,7 +544,7 @@ function Field({ label, children }) {
 const inputStyle = {
   width: "100%",
   padding: "10px 12px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -552,16 +552,16 @@ const inputStyle = {
 
 const tdStyle = {
   padding: "12px 10px",
-  borderBottom: "1px solid #eee",
+  borderBottom: "1px solid var(--terminal-border)",
   verticalAlign: "top"
 };
 
 const smallButtonStyle = {
   padding: "8px 10px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#111",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   cursor: "pointer",
   fontSize: 13
 };
@@ -569,9 +569,9 @@ const smallButtonStyle = {
 const smallGhostButtonStyle = {
   padding: "8px 10px",
   borderRadius: 10,
-  border: "1px solid #ccc",
-  background: "#fff",
-  color: "#111",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-surface)",
+  color: "var(--terminal-text)",
   cursor: "pointer",
   fontSize: 13
 };

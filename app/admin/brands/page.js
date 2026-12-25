@@ -184,7 +184,7 @@ marginBottom: 20
 >
 <div>
 <h1 style={{ margin: 0 }}>Бренды</h1>
-<p style={{ marginTop: 8, color: "#666" }}>
+<p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
 Управление brand aliases и canonical брендами
 </p>
 </div>
@@ -194,9 +194,9 @@ onClick={loadRows}
 style={{
 padding: "10px 14px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 14
 }}
@@ -211,9 +211,9 @@ style={{
 marginBottom: 16,
 padding: 12,
 borderRadius: 10,
-border: "1px solid #cce5cc",
-background: "#f3fff3",
-color: "#2e6b2e"
+border: "1px solid var(--terminal-green-border)",
+background: "var(--terminal-green-light)",
+color: "var(--terminal-green)"
 }}
 >
 {message}
@@ -226,16 +226,16 @@ style={{
 marginBottom: 16,
 padding: 12,
 borderRadius: 10,
-border: "1px solid #f1b5b5",
-background: "#fff5f5",
-color: "#9b1c1c"
+border: "1px solid var(--terminal-error-border)",
+background: "var(--terminal-error-light)",
+color: "var(--terminal-error)"
 }}
 >
 {errorText}
 </div>
 )}
 
-<div
+<div className="portal-responsive-grid"
 style={{
 display: "grid",
 gridTemplateColumns: "1.1fr 0.9fr",
@@ -245,9 +245,9 @@ gap: 20
 <div style={{ display: "grid", gap: 20 }}>
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 padding: 20
 }}
 >
@@ -284,9 +284,9 @@ style={primaryButtonStyle}
 
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 overflow: "hidden"
 }}
 >
@@ -297,7 +297,7 @@ overflow: "hidden"
 {loading ? (
 <div style={{ padding: 20 }}>Загружаю aliases...</div>
 ) : rows.length === 0 ? (
-<div style={{ padding: 20, color: "#666" }}>Записей пока нет.</div>
+<div style={{ padding: 20, color: "var(--terminal-muted)" }}>Записей пока нет.</div>
 ) : (
 <div style={{ overflowX: "auto" }}>
 <table
@@ -315,8 +315,8 @@ key={h}
 style={{
 textAlign: "left",
 padding: "12px 10px",
-borderBottom: "1px solid #eee",
-background: "#fafafa",
+borderBottom: "1px solid var(--terminal-border)",
+background: "var(--terminal-raised)",
 whiteSpace: "nowrap"
 }}
 >
@@ -333,7 +333,7 @@ return (
 <tr
 key={row.alias}
 style={{
-background: active ? "#f7f7f7" : "#fff"
+background: active ? "var(--terminal-raised)" : "var(--terminal-surface)"
 }}
 >
 <td style={tdStyle}>{row.alias}</td>
@@ -373,16 +373,16 @@ style={dangerGhostButtonStyle}
 <div style={{ display: "grid", gap: 20 }}>
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 padding: 20
 }}
 >
 <h2 style={{ marginTop: 0 }}>Редактирование</h2>
 
 {!selectedRow ? (
-<div style={{ color: "#666" }}>Выбери alias из списка.</div>
+<div style={{ color: "var(--terminal-muted)" }}>Выбери alias из списка.</div>
 ) : (
 <div style={{ display: "grid", gap: 14 }}>
 <Field label="Alias">
@@ -433,29 +433,29 @@ style={secondaryButtonStyle}
 
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 padding: 20
 }}
 >
 <h2 style={{ marginTop: 0 }}>Топ canonical брендов</h2>
 
 {canonicalStats.length === 0 ? (
-<div style={{ color: "#666" }}>Нет данных.</div>
+<div style={{ color: "var(--terminal-muted)" }}>Нет данных.</div>
 ) : (
 <div style={{ display: "grid", gap: 10 }}>
 {canonicalStats.map((item) => (
 <div
 key={item.canonical}
 style={{
-border: "1px solid #eee",
+border: "1px solid var(--terminal-border)",
 borderRadius: 12,
 padding: 12
 }}
 >
 <div style={{ fontWeight: 700 }}>{item.canonical}</div>
-<div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
+<div style={{ color: "var(--terminal-muted)", fontSize: 13, marginTop: 4 }}>
 Alias-ов: {item.count}
 </div>
 </div>
@@ -472,7 +472,7 @@ Alias-ов: {item.count}
 function Field({ label, children }) {
 return (
 <div>
-<div style={{ marginBottom: 8, fontSize: 13, color: "#666" }}>{label}</div>
+<div style={{ marginBottom: 8, fontSize: 13, color: "var(--terminal-muted)" }}>{label}</div>
 {children}
 </div>
 );
@@ -481,7 +481,7 @@ return (
 const inputStyle = {
 width: "100%",
 padding: "10px 12px",
-border: "1px solid #ccc",
+border: "1px solid var(--terminal-border)",
 borderRadius: 10,
 fontSize: 14,
 boxSizing: "border-box"
@@ -489,16 +489,16 @@ boxSizing: "border-box"
 
 const tdStyle = {
 padding: "12px 10px",
-borderBottom: "1px solid #eee",
+borderBottom: "1px solid var(--terminal-border)",
 verticalAlign: "top"
 };
 
 const primaryButtonStyle = {
 padding: "12px 14px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 14
 };
@@ -506,9 +506,9 @@ fontSize: 14
 const secondaryButtonStyle = {
 padding: "12px 14px",
 borderRadius: 10,
-border: "1px solid #ccc",
-background: "#fff",
-color: "#111",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-surface)",
+color: "var(--terminal-text)",
 cursor: "pointer",
 fontSize: 14
 };
@@ -516,9 +516,9 @@ fontSize: 14
 const smallButtonStyle = {
 padding: "8px 10px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 13
 };
@@ -526,9 +526,9 @@ fontSize: 13
 const dangerGhostButtonStyle = {
 padding: "8px 10px",
 borderRadius: 10,
-border: "1px solid #e5b4b4",
-background: "#fff",
-color: "#a22",
+border: "1px solid var(--terminal-error-border)",
+background: "var(--terminal-surface)",
+color: "var(--terminal-error)",
 cursor: "pointer",
 fontSize: 13
 };

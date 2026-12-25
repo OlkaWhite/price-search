@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 
-const card = { background: "#fff", border: "1px solid #e5e5e5", borderRadius: 14, padding: 18 };
-const button = { padding: "9px 14px", border: "1px solid #ddd", borderRadius: 9, background: "#fff", cursor: "pointer" };
-const field = { width: "100%", padding: 10, border: "1px solid #ddd", borderRadius: 8, boxSizing: "border-box" };
+const card = { background: "var(--terminal-surface)", border: "1px solid var(--terminal-border)", borderRadius: 14, padding: 18 };
+const button = { padding: "9px 14px", border: "1px solid var(--terminal-border)", borderRadius: 9, background: "var(--terminal-surface)", cursor: "pointer" };
+const field = { width: "100%", padding: 10, border: "1px solid var(--terminal-border)", borderRadius: 8, boxSizing: "border-box" };
 const nice = { gooxi: "Gooxi", supermicro: "Supermicro", intel: "Intel", kingston: "Kingston", seagate: "Seagate" };
 
 async function api(body) {
@@ -136,9 +136,9 @@ export default function ExportPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1100, color: "#111" }}>
+    <div style={{ maxWidth: 1100, color: "var(--terminal-text)" }}>
       <h1 style={{ marginTop: 0 }}>Выгрузка прайсов</h1>
-      <p style={{ color: "#666" }}>Готовые цены сайта в BYN. Выберите бренды и скачайте Excel для клиента.</p>
+      <p style={{ color: "var(--terminal-muted)" }}>Готовые цены сайта в BYN. Выберите бренды и скачайте Excel для клиента.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,320px),1fr))", gap: 16, alignItems: "start" }}>
         <section style={card}>
           <h3 style={{ marginTop: 0 }}>Бренды</h3>
@@ -148,14 +148,14 @@ export default function ExportPage() {
             <button type="button" style={button} disabled={disabled} onClick={() => setSelected([])}>Сбросить</button>
             <button type="button" style={button} disabled={disabled} onClick={() => setReload(n => n + 1)}>Обновить</button>
           </div>
-          <div style={{ maxHeight: 380, overflowY: "auto", border: "1px solid #eee", borderRadius: 8, padding: 10 }}>
+          <div style={{ maxHeight: 380, overflowY: "auto", border: "1px solid var(--terminal-border)", borderRadius: 8, padding: 10 }}>
             {loading ? "Загрузка брендов..." : visible.length ? visible.map(b => (
               <label key={b.key} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 2px" }}>
                 <input type="checkbox" checked={selected.includes(b.key)} disabled={disabled} onChange={() => toggle(b.key)} />{b.label}
               </label>
             )) : "Бренды не найдены"}
           </div>
-          <div style={{ marginTop: 12, fontSize: 14, color: "#666" }}>Всего: {brands.length} · Выбрано: {selected.length}</div>
+          <div style={{ marginTop: 12, fontSize: 14, color: "var(--terminal-muted)" }}>Всего: {brands.length} · Выбрано: {selected.length}</div>
         </section>
         <section style={card}>
           <h3 style={{ marginTop: 0 }}>Настройки выгрузки</h3>
@@ -163,11 +163,11 @@ export default function ExportPage() {
             <label><input type="checkbox" checked={dedup} disabled={disabled} onChange={e => setDedup(e.target.checked)} /> Оставить минимальную цену по бренду и артикулу</label>
             <label><input type="checkbox" checked={stock} disabled={disabled} onChange={e => setStock(e.target.checked)} /> Только явно положительные остатки</label>
             <label>Дополнительная наценка, %<input style={{ ...field, marginTop: 6 }} type="number" min="0" max="1000" step="0.1" disabled={disabled} value={markup} onChange={e => setMarkup(e.target.value)} /></label>
-            <div style={{ background: "#f5f5f5", padding: 12, borderRadius: 8, fontSize: 14 }}>Цена сайта: <strong>1 000 BYN</strong><br />Цена выгрузки: <strong>{(1000 * (1 + (Number(markup) || 0) / 100)).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} BYN</strong><br /><span style={{ color: "#666" }}>НДС отдельно не добавляется и не вычитается.</span></div>
+            <div style={{ background: "var(--terminal-raised)", padding: 12, borderRadius: 8, fontSize: 14 }}>Цена сайта: <strong>1 000 BYN</strong><br />Цена выгрузки: <strong>{(1000 * (1 + (Number(markup) || 0) / 100)).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} BYN</strong><br /><span style={{ color: "var(--terminal-muted)" }}>НДС отдельно не добавляется и не вычитается.</span></div>
             <div style={{ fontSize: 14 }}><strong>Выбранные бренды:</strong><div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>{selected.length ? selected.map(k => <button key={k} type="button" style={{ ...button, padding: "5px 9px" }} disabled={disabled} onClick={() => toggle(k)}>{labels.get(k) || k} ×</button>) : "Не выбраны"}</div></div>
-            <button type="button" onClick={download} disabled={disabled || !selected.length} style={{ ...button, background: disabled || !selected.length ? "#999" : "#217346", color: "white", border: 0, fontWeight: 600, padding: 12 }}>{busy ? "Формирование прайса..." : "Скачать Excel (.xlsx)"}</button>
-            {status && <div role="status" style={{ fontSize: 14, color: "#217346" }}>{status}</div>}
-            {error && <div role="alert" style={{ color: "#b91c1c", fontSize: 14, whiteSpace: "pre-wrap" }}>{error}</div>}
+            <button type="button" onClick={download} disabled={disabled || !selected.length} style={{ ...button, background: disabled || !selected.length ? "var(--terminal-raised)" : "var(--terminal-accent)", color: disabled || !selected.length ? "var(--terminal-muted)" : "var(--terminal-accent-text)", border: 0, fontWeight: 600, padding: 12 }}>{busy ? "Формирование прайса..." : "Скачать Excel (.xlsx)"}</button>
+            {status && <div role="status" style={{ fontSize: 14, color: "var(--terminal-green)" }}>{status}</div>}
+            {error && <div role="alert" style={{ color: "var(--terminal-error)", fontSize: 14, whiteSpace: "pre-wrap" }}>{error}</div>}
           </div>
         </section>
       </div>

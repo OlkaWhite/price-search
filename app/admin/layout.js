@@ -27,18 +27,13 @@ export default function AdminLayout({ children }) {
   }
 
   if (!user || !isAdmin) {
-    return null;
+    return <div role="status" style={{ padding: 24 }}>{user ? "Перенаправляю на поиск…" : "Перенаправляю на вход…"}</div>;
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        minHeight: "calc(100vh - 65px)"
-      }}
-    >
+    <div className="portal-admin-shell">
       <AdminSidebar />
-      <div style={{ flex: 1, padding: 24 }}>{children}</div>
+      <div className="portal-admin-content">{children}</div>
     </div>
   );
 }

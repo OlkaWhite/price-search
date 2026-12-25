@@ -438,7 +438,7 @@ export default function CalculatorPage() {
               {rateError ? (
                 <span
                   style={{
-                    color: "#b42318",
+                    color: "var(--terminal-error)",
                   }}
                 >
                   {rateError}
@@ -918,20 +918,20 @@ const styles = {
     lineHeight: 1.2,
     margin: 0,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   subtitle: {
-    fontSize: 12,
-    color: "#777",
+    fontSize: 13,
+    color: "var(--terminal-muted)",
     marginTop: 4,
   },
 
   /* ОБЩАЯ КАРТОЧКА */
 
   card: {
-    background: "#fff",
-    border: "1px solid #e2e2e2",
+    background: "var(--terminal-surface)",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 12,
     padding: 14,
     boxSizing: "border-box",
@@ -941,7 +941,7 @@ const styles = {
     fontSize: 16,
     fontWeight: 750,
     marginBottom: 12,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   /* КУРСЫ */
@@ -955,16 +955,16 @@ const styles = {
 
   rateBox: {
     padding: 12,
-    border: "1px solid #e4e4e4",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 9,
-    background: "#fafafa",
+    background: "var(--terminal-raised)",
   },
 
   inputLabel: {
     display: "block",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
-    color: "#666",
+    color: "var(--terminal-muted)",
     marginBottom: 5,
   },
 
@@ -977,7 +977,7 @@ const styles = {
   rateValue: {
     fontSize: 22,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
     lineHeight: 1.15,
     flex: 1,
   },
@@ -992,43 +992,43 @@ const styles = {
     width: "100%",
     height: 38,
     padding: "0 11px",
-    border: "1px solid #d5d5d5",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 7,
     fontSize: 16,
     fontWeight: 700,
     outline: "none",
     boxSizing: "border-box",
-    background: "#fff",
+    background: "var(--terminal-surface)",
   },
 
   rateMeta: {
     minHeight: 15,
     marginTop: 5,
-    fontSize: 10,
-    color: "#888",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 
   primaryButton: {
     height: 38,
     border: "none",
     borderRadius: 7,
-    background: "#111",
-    color: "#fff",
+    background: "var(--terminal-accent)",
+    color: "var(--terminal-accent-text)",
     padding: "0 13px",
     cursor: "pointer",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
     whiteSpace: "nowrap",
   },
 
   smallRefreshButton: {
-    border: "1px solid #d5d5d5",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 7,
-    background: "#fff",
-    color: "#222",
+    background: "var(--terminal-surface)",
+    color: "var(--terminal-text)",
     padding: "6px 10px",
     cursor: "pointer",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 600,
   },
 
@@ -1062,22 +1062,22 @@ const styles = {
   largeInput: {
     width: "100%",
     height: 38,
-    border: "1px solid #d6d6d6",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 7,
     padding: "0 11px",
     boxSizing: "border-box",
     fontSize: 16,
     fontWeight: 700,
     outline: "none",
-    background: "#fff",
+    background: "var(--terminal-surface)",
     minWidth: 0,
   },
 
   inputSuffix: {
     minWidth: 34,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
-    color: "#666",
+    color: "var(--terminal-muted)",
   },
 
   extraBlock: {
@@ -1090,8 +1090,8 @@ const styles = {
     alignItems: "center",
     padding: "0 10px",
     borderRadius: 7,
-    background: "#f5f5f5",
-    border: "1px solid #e3e3e3",
+    background: "var(--terminal-raised)",
+    border: "1px solid var(--terminal-border)",
     fontSize: 15,
     fontWeight: 700,
     boxSizing: "border-box",
@@ -1102,7 +1102,7 @@ const styles = {
 
   resultTable: {
     overflow: "hidden",
-    border: "1px solid #dedede",
+    border: "1px solid var(--terminal-border)",
     borderRadius: 9,
   },
 
@@ -1113,40 +1113,40 @@ const styles = {
   },
 
   tableHeaderLabel: {
-    background: "#f7f7f7",
+    background: "var(--terminal-raised)",
     padding: 7,
   },
 
   withoutVatHeader: {
     padding: 7,
     textAlign: "center",
-    background: "#d5f0fa",
-    fontSize: 11,
+    background: "var(--terminal-info-light)",
+    fontSize: 12,
     fontWeight: 700,
-    borderLeft: "1px solid #dedede",
+    borderLeft: "1px solid var(--terminal-border)",
   },
 
   withVatHeader: {
     padding: 7,
     textAlign: "center",
-    background: "#dff3d3",
-    fontSize: 11,
+    background: "var(--terminal-green-light)",
+    fontSize: 12,
     fontWeight: 700,
-    borderLeft: "1px solid #dedede",
+    borderLeft: "1px solid var(--terminal-border)",
   },
 
   tableRow: {
     display: "grid",
     gridTemplateColumns:
       "120px 1fr 1fr",
-    borderTop: "1px solid #dedede",
+    borderTop: "1px solid var(--terminal-border)",
   },
 
   rowLabel: {
     padding: "8px 10px",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 700,
-    background: "#fafafa",
+    background: "var(--terminal-raised)",
   },
 
   withoutVatCell: {
@@ -1154,8 +1154,8 @@ const styles = {
     textAlign: "right",
     fontSize: 14,
     fontWeight: 750,
-    background: "#eef9fd",
-    borderLeft: "1px solid #dedede",
+    background: "var(--terminal-info-light)",
+    borderLeft: "1px solid var(--terminal-border)",
   },
 
   withVatCell: {
@@ -1163,8 +1163,8 @@ const styles = {
     textAlign: "right",
     fontSize: 14,
     fontWeight: 750,
-    background: "#f3faef",
-    borderLeft: "1px solid #dedede",
+    background: "var(--terminal-green-light)",
+    borderLeft: "1px solid var(--terminal-border)",
   },
 
   copyableCell: {
@@ -1178,9 +1178,9 @@ const styles = {
     right: 6,
     top: "50%",
     transform: "translateY(-50%)",
-    background: "#222",
-    color: "#fff",
-    fontSize: 9,
+    background: "var(--terminal-raised)",
+    color: "var(--terminal-text)",
+    fontSize: 12,
     fontWeight: 600,
     padding: "4px 6px",
     borderRadius: 5,
@@ -1199,9 +1199,9 @@ const styles = {
 
   bitrixBox: {
     minHeight: 42,
-    border: "1px solid #cfe7c5",
+    border: "1px solid var(--terminal-green-border)",
     borderRadius: 8,
-    background: "#f2faee",
+    background: "var(--terminal-green-light)",
     padding: "5px 7px 5px 11px",
     boxSizing: "border-box",
     display: "flex",
@@ -1216,42 +1216,42 @@ const styles = {
   },
 
   bitrixCurrency: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 700,
-    color: "#777",
+    color: "var(--terminal-muted)",
   },
 
   copyButton: {
-    border: "1px solid #c9c9c9",
-    background: "#fff",
+    border: "1px solid var(--terminal-border)",
+    background: "var(--terminal-surface)",
     borderRadius: 6,
     padding: "6px 8px",
     cursor: "pointer",
-    fontSize: 10,
+    fontSize: 12,
     whiteSpace: "nowrap",
   },
 
   invoiceHint: {
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 1.4,
-    color: "#888",
+    color: "var(--terminal-muted)",
   },
 
   /* БАЗОВАЯ СТРОКА */
 
   baseRow: {
-    background: "#fff7d6",
+    background: "var(--terminal-amber-light)",
   },
 
   baseRowLabel: {
-    background: "#fff2b8",
-    color: "#7a5b00",
+    background: "var(--terminal-amber-light)",
+    color: "var(--terminal-amber)",
     fontWeight: 800,
   },
 
   baseRowValue: {
-    background: "#fff8dc",
-    color: "#5f4700",
+    background: "var(--terminal-amber-light)",
+    color: "var(--terminal-amber)",
     fontWeight: 800,
   },
 };
