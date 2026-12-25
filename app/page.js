@@ -18,6 +18,7 @@ import { groupedRpcArgs, unwrapGroupedOffers, mergeGroupDetails } from "../lib/g
 import { quantityPresentation, quantityTitle } from "../lib/quantityDisplay.mjs";
 import { brandKey, canonicalBrand, mergeBrandLabels, brandLabelMap, brandFilterPattern } from "../lib/brandCanonical.mjs";
 import { brandSearchArgs, brandedGroupedArgs } from "../lib/brandSearch.mjs";
+import { loadInferredBrands } from "../lib/inferredBrands.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -59,6 +60,7 @@ export default function Page() {
   const [brands, setBrands] = useState([]);
   const [searchBrands, setSearchBrands] = useState([]);
   const [rows, setRows] = useState([]);
+  const [inferredBrands,setInferredBrands] = useState({});
 
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -150,6 +152,7 @@ export default function Page() {
     searchGroupedRef.current = false;
     groupDetailsRef.current = {};
     setGroupDetails({});
+    setInferredBrands({});
     searchCursorRef.current = START_CURSOR;
     rpcOffsetRef.current = 0;
     rpcFallbackRef.current = false;
@@ -311,6 +314,15 @@ export default function Page() {
     }
   }
 
+  function annotateInferredBrands(incoming,signal) {
+    // Separate lookup after first paint; not involved in search, ordering, cart or filters.
+    void loadInferredBrands({rows:incoming,signal,
+      lookup:(ids,requestSignal)=>supabase.rpc("infer_placeholder_brand_v1",{p_offer_ids:ids}).abortSignal(requestSignal),
+      update:setInferredBrands,
+      onError:e=>console.warn("Brand inference unavailable:",e?.code||"request")
+    });
+  }
+
   async function runSearch(reset, signal, brandValue, quickFilters = filters) {
     if (!signal || signal.aborted) return null;
     const plan = searchPlanRef.current;
@@ -377,6 +389,7 @@ export default function Page() {
       setRows(prev => signal.aborted ? prev : reset ? incoming : [...prev, ...incoming]);
       setSearchBrands(prev => signal.aborted ? prev : mergeSearchBrands(reset ? [] : prev, incoming.map(r => r.brand)));
       setHasMore(result.hasMore);
+      annotateInferredBrands(incoming,signal);
 
       void loadPageAnalysis({
         rows: incoming,
@@ -482,6 +495,7 @@ export default function Page() {
       updateGroupDetail(key,{...current,loading:false,loaded:true,
         rows:mergeGroupDetails(current.rows,incoming.slice(0,PAGE_SIZE),parent.id),
         offset:offset+Math.min(PAGE_SIZE,incoming.length),hasMore:incoming.length>PAGE_SIZE});
+      annotateInferredBrands(incoming.slice(0,PAGE_SIZE),signal);
     } catch (error) {
       if (signal.aborted) return;
       const current=groupDetailsRef.current[key];
@@ -642,10 +656,12 @@ export default function Page() {
     const rowKey=String(r.id || `${r.brand}-${r.pn}`);
     const copyPrice=priceForClipboard(r.price_byn);
     const qty=quantityPresentation(r.qty);
-    const shownBrand=brandNames.get(brandKey(r.brand)) || canonicalBrand(r.brand);
+    const inferred=brandKey(r.brand)==="brand" ? inferredBrands[String(r.id)] : null;
+    const shownBrand=inferred || brandNames.get(brandKey(r.brand)) || canonicalBrand(r.brand);
+    const brandHint=inferred ? `${shownBrand}: предположительный бренд по P/N и совпадению в начале названия. Производителя уточняйте.${isAdmin ? ` Исходное: ${r.brand}.` : ""}` : isAdmin && r.brand !== shownBrand ? `${shownBrand} (исходное: ${r.brand || "—"})` : shownBrand || "—";
     return (
                       <tr key={renderKey} className={child ? "terminal-group-child" : r.offer_count > 1 ? "terminal-group-parent" : undefined}>
-                        <td data-label="Бренд" className="terminal-brand-cell" title={isAdmin && r.brand !== shownBrand ? `${shownBrand} (исходное: ${r.brand || "—"})` : shownBrand || "—"}><BrandLabel value={shownBrand} /></td>
+                        <td data-label="Бренд" className={`terminal-brand-cell${inferred ? " terminal-brand-inferred" : ""}`} title={brandHint} aria-label={inferred ? brandHint : undefined}><span className="terminal-brand-label"><BrandLabel value={shownBrand} /></span></td>
                         <td data-label="P/N" className="terminal-pn-cell">{r.pn ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать P/N ${r.pn}`} title="Скопировать P/N" onClick={() => copyValue(String(r.pn).trim(), "P/N")}>{r.pn}</button> : "—"}</td>
                         <td data-label="Наименование" className="terminal-name-cell">
                           {child ? <div className="terminal-group-title"><span className="terminal-group-child-marker" aria-hidden="true">↳</span><span>{r.name || "—"}</span></div> : r.offer_count > 1 ? <div className="terminal-group-title"><button type="button" className="terminal-group-toggle" aria-expanded={!!groupDetails[r.group_key]?.open} aria-label={`${groupDetails[r.group_key]?.open ? "Свернуть" : "Раскрыть"} ${r.offer_count} предложений по ${r.pn}`} title={`${r.offer_count} совпавших предложений`} onClick={()=>toggleGroup(r)}><span aria-hidden="true">{groupDetails[r.group_key]?.open ? "▾" : "▸"}</span> {r.offer_count}</button><span>{r.name || "—"}</span></div> : r.name || "—"}
@@ -664,13 +680,14 @@ export default function Page() {
     );
   }
 
+  const hasInferredBrand=rows.some(r=>brandKey(r.brand)==="brand"&&inferredBrands[String(r.id)]) || Object.values(groupDetails).some(d=>d.open&&d.rows?.some(r=>brandKey(r.brand)==="brand"&&inferredBrands[String(r.id)]));
   const hasEstimatedQty=rows.some(r=>quantityPresentation(r.qty).estimated) || Object.values(groupDetails).some(d=>d.open && d.rows?.some(r=>quantityPresentation(r.qty).estimated));
   const groupedOfferCount=rows.reduce((n,r)=>n+Number(r.offer_count||1),0);
   const latestUpload = rows.reduce((latest, r) => {
     const time = Date.parse(r.last_upload_at);
     return Number.isFinite(time) && (!latest || time > Date.parse(latest)) ? r.last_upload_at : latest;
   }, null);
-  const loadedBrandCount = new Set(rows.map(r => brandKey(r.brand)).filter(Boolean)).size;
+  const loadedBrandCount = new Set(rows.map(r => brandKey(inferredBrands[String(r.id)] || r.brand)).filter(Boolean)).size;
   const emptyText = canSearch
     ? loading ? "Идёт поиск..." : errorText || "Ничего не найдено. Попробуйте изменить запрос."
     : "Начните вводить запрос (минимум 2 символа) или выберите бренд.";
@@ -787,7 +804,7 @@ export default function Page() {
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{(hasEstimatedQty || (filters.stockWide && rows.length > 0)) && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">{filters.stockWide ? "Условные остатки требуют уточнения" : "Часть остатков условная, наличие уточняйте"}</span>}<span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{(hasEstimatedQty || (filters.stockWide && rows.length > 0)) && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">{filters.stockWide ? "Условные остатки требуют уточнения" : "Часть остатков условная, наличие уточняйте"}</span>}{hasInferredBrand && <span className="terminal-brand-legend" title="Бренд определён по точному P/N и началу названия; фильтр пока использует исходные названия.">Подчёркнутые бренды требуют уточнения</span>}<span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
