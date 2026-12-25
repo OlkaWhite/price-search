@@ -1678,21 +1678,21 @@ const styles = {
     lineHeight: 1.2,
     margin: 0,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   subtitle: {
-    fontSize: 12,
-    color: "#777",
+    fontSize: 13,
+    color: "var(--terminal-muted)",
     marginTop: 4,
   },
 
   /* TOP */
 
   topCard: {
-    background: "#fff",
+    background: "var(--terminal-surface)",
     border:
-      "1px solid #e2e2e2",
+      "1px solid var(--terminal-border)",
     borderRadius: 12,
     padding: 14,
     boxSizing:
@@ -1717,14 +1717,14 @@ const styles = {
     padding: 12,
     borderRadius: 9,
     border:
-      "1px solid #e4e4e4",
-    background: "#fafafa",
+      "1px solid var(--terminal-border)",
+    background: "var(--terminal-raised)",
   },
 
   smallLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 700,
-    color: "#777",
+    color: "var(--terminal-muted)",
     textTransform:
       "uppercase",
     letterSpacing:
@@ -1736,12 +1736,12 @@ const styles = {
     fontSize: 23,
     lineHeight: 1.1,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   rateHint: {
-    fontSize: 10,
-    color: "#888",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
     marginTop: 4,
   },
 
@@ -1758,12 +1758,12 @@ const styles = {
     height: 34,
     borderRadius: 7,
     border:
-      "1px solid #d5d5d5",
-    background: "#fff",
-    color: "#222",
+      "1px solid var(--terminal-border)",
+    background: "var(--terminal-surface)",
+    color: "var(--terminal-text)",
     padding: "0 10px",
     cursor: "pointer",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 650,
     whiteSpace: "nowrap",
   },
@@ -1774,22 +1774,22 @@ const styles = {
       "inline-flex",
     alignItems: "center",
     borderRadius: 7,
-    background: "#111",
-    color: "#fff",
+    background: "var(--terminal-accent)",
+    color: "var(--terminal-accent-text)",
     padding: "0 10px",
     textDecoration: "none",
     boxSizing:
       "border-box",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 650,
     whiteSpace: "nowrap",
   },
 
   searchLabel: {
     display: "block",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 650,
-    color: "#666",
+    color: "var(--terminal-muted)",
     marginBottom: 5,
   },
 
@@ -1801,7 +1801,7 @@ const styles = {
     width: "100%",
     height: 43,
     border:
-      "1px solid #d6d6d6",
+      "1px solid var(--terminal-border)",
     borderRadius: 8,
     padding:
       "0 42px 0 12px",
@@ -1809,7 +1809,7 @@ const styles = {
       "border-box",
     fontSize: 14,
     outline: "none",
-    background: "#fff",
+    background: "var(--terminal-surface)",
   },
 
   clearSearchButton: {
@@ -1822,8 +1822,8 @@ const styles = {
     height: 28,
     border: "none",
     borderRadius: 6,
-    background: "#f0f0f0",
-    color: "#555",
+    background: "var(--terminal-raised)",
+    color: "var(--terminal-sub)",
     cursor: "pointer",
     fontSize: 18,
     lineHeight: 1,
@@ -1833,17 +1833,17 @@ const styles = {
     marginTop: 10,
     paddingTop: 9,
     borderTop:
-      "1px solid #ececec",
-    fontSize: 10,
-    color: "#888",
+      "1px solid var(--terminal-border)",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 
   /* PRICE GROUP */
 
   groupCard: {
-    background: "#fff",
+    background: "var(--terminal-surface)",
     border:
-      "1px solid #e2e2e2",
+      "1px solid var(--terminal-border)",
     borderRadius: 12,
     overflow: "hidden",
     marginBottom: 12,
@@ -1858,29 +1858,29 @@ const styles = {
     justifyContent:
       "space-between",
     gap: 12,
-    background: "#fafafa",
+    background: "var(--terminal-raised)",
     borderBottom:
-      "1px solid #e7e7e7",
+      "1px solid var(--terminal-border)",
   },
 
   groupTitle: {
     fontSize: 16,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   groupDescription: {
     marginTop: 2,
-    fontSize: 10,
-    color: "#888",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 
   groupCount: {
     padding: "5px 8px",
     borderRadius: 20,
-    background: "#ededed",
-    color: "#555",
-    fontSize: 10,
+    background: "var(--terminal-border)",
+    color: "var(--terminal-sub)",
+    fontSize: 12,
     fontWeight: 700,
     whiteSpace: "nowrap",
   },
@@ -1902,16 +1902,16 @@ const styles = {
     boxSizing:
       "border-box",
 
-    background: "#f5f5f5",
+    background: "var(--terminal-raised)",
 
     borderBottom:
-      "1px solid #e3e3e3",
+      "1px solid var(--terminal-border)",
 
-    fontSize: 9,
+    fontSize: 12,
 
     fontWeight: 750,
 
-    color: "#777",
+    color: "var(--terminal-muted)",
 
     textTransform:
       "uppercase",
@@ -1935,34 +1935,34 @@ const styles = {
       "border-box",
 
     borderBottom:
-      "1px solid #ededed",
+      "1px solid var(--terminal-border)",
   },
 
   withoutVatHeader: {
     textAlign: "right",
-    color: "#24728f",
-    background: "#d5f0fa",
+    color: "var(--terminal-info)",
+    background: "var(--terminal-info-light)",
     padding: "7px 6px",
     borderRadius: 5,
   },
 
   withVatHeader: {
     textAlign: "right",
-    color: "#50793d",
-    background: "#dff3d3",
+    color: "var(--terminal-green)",
+    background: "var(--terminal-green-light)",
     padding: "7px 6px",
     borderRadius: 5,
   },
 
   optionRow: {
-    background: "#fbfcff",
+    background: "var(--terminal-surface)",
   },
 
   productName: {
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 1.35,
     fontWeight: 700,
-    color: "#161616",
+    color: "var(--terminal-text)",
     wordBreak:
       "break-word",
   },
@@ -1973,50 +1973,50 @@ const styles = {
     marginTop: 4,
     borderRadius: 4,
     padding: "2px 5px",
-    background: "#eef3ff",
-    color: "#415f9f",
-    fontSize: 8,
+    background: "var(--terminal-info-light)",
+    color: "var(--terminal-info)",
+    fontSize: 12,
     fontWeight: 700,
   },
 
   recommendedCell: {
     textAlign: "right",
-    fontSize: 11,
-    color: "#8a8a8a",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
     textDecoration:
       "line-through",
   },
 
   discountCell: {
     textAlign: "center",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 700,
-    color: "#777",
+    color: "var(--terminal-muted)",
   },
 
   rubPriceCell: {
     textAlign: "right",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 800,
-    color: "#333",
+    color: "var(--terminal-text)",
   },
 
   withoutVatPriceCell: {
     textAlign: "right",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 800,
-    color: "#185f7a",
-    background: "#eef9fd",
+    color: "var(--terminal-info)",
+    background: "var(--terminal-info-light)",
     padding: "8px 7px",
     borderRadius: 6,
   },
 
   withVatPriceCell: {
     textAlign: "right",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 800,
-    color: "#426d31",
-    background: "#f3faef",
+    color: "var(--terminal-green)",
+    background: "var(--terminal-green-light)",
     padding: "8px 7px",
     borderRadius: 6,
   },
@@ -2031,31 +2031,31 @@ const styles = {
     minWidth: 92,
     height: 32,
     border:
-      "1px solid #d1d1d1",
+      "1px solid var(--terminal-border)",
     borderRadius: 7,
-    background: "#fff",
-    color: "#222",
+    background: "var(--terminal-surface)",
+    color: "var(--terminal-text)",
     padding: "0 9px",
     cursor: "pointer",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: 700,
     whiteSpace: "nowrap",
   },
 
   addButtonSelected: {
     border:
-      "1px solid #cbdac3",
-    background: "#f2f8ef",
-    color: "#46643d",
+      "1px solid var(--terminal-green-border)",
+    background: "var(--terminal-green-light)",
+    color: "var(--terminal-green)",
   },
 
   /* CONFIGURATION */
 
   configurationCard: {
     marginTop: 18,
-    background: "#fff",
+    background: "var(--terminal-surface)",
     border:
-      "1px solid #dddddd",
+      "1px solid var(--terminal-border)",
     borderRadius: 12,
     overflow: "hidden",
     boxShadow:
@@ -2071,20 +2071,20 @@ const styles = {
     gap: 10,
     padding: 14,
     borderBottom:
-      "1px solid #e7e7e7",
-    background: "#fafafa",
+      "1px solid var(--terminal-border)",
+    background: "var(--terminal-raised)",
   },
 
   configurationTitle: {
     fontSize: 16,
     fontWeight: 800,
-    color: "#111",
+    color: "var(--terminal-text)",
   },
 
   configurationSubtitle: {
     marginTop: 3,
-    fontSize: 10,
-    color: "#888",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 
   clearButton: {
@@ -2092,8 +2092,8 @@ const styles = {
     background:
       "transparent",
     padding: 0,
-    color: "#999",
-    fontSize: 9,
+    color: "var(--terminal-muted)",
+    fontSize: 12,
     cursor: "pointer",
     textDecoration:
       "underline",
@@ -2111,28 +2111,28 @@ const styles = {
     margin:
       "0 auto 10px",
     borderRadius: "50%",
-    background: "#f1f1f1",
+    background: "var(--terminal-raised)",
     display: "flex",
     alignItems: "center",
     justifyContent:
       "center",
     fontSize: 21,
-    color: "#888",
+    color: "var(--terminal-muted)",
   },
 
   emptyCartTitle: {
     fontSize: 13,
     fontWeight: 750,
-    color: "#333",
+    color: "var(--terminal-text)",
   },
 
   emptyCartText: {
     maxWidth: 230,
     margin:
       "5px auto 0",
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 1.5,
-    color: "#999",
+    color: "var(--terminal-muted)",
   },
 
   /* CONFIG TABLE */
@@ -2149,16 +2149,16 @@ const styles = {
 
     padding: "9px 14px",
 
-    background: "#f5f5f5",
+    background: "var(--terminal-raised)",
 
     borderBottom:
-      "1px solid #e3e3e3",
+      "1px solid var(--terminal-border)",
 
-    fontSize: 9,
+    fontSize: 12,
 
     fontWeight: 750,
 
-    color: "#777",
+    color: "var(--terminal-muted)",
 
     textTransform:
       "uppercase",
@@ -2179,19 +2179,19 @@ const styles = {
     padding: "9px 14px",
 
     borderBottom:
-      "1px solid #eeeeee",
+      "1px solid var(--terminal-border)",
   },
 
   configName: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 750,
-    color: "#222",
+    color: "var(--terminal-text)",
   },
 
   configType: {
     marginTop: 3,
-    fontSize: 8,
-    color: "#999",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 
   configQtyCell: {
@@ -2214,10 +2214,10 @@ const styles = {
     display: "flex",
     alignItems: "center",
     border:
-      "1px solid #e2d39d",
+      "1px solid var(--terminal-amber-border)",
     borderRadius: 7,
     overflow: "hidden",
-    background: "#fff8df",
+    background: "var(--terminal-amber-light)",
   },
 
   markupInput: {
@@ -2231,9 +2231,9 @@ const styles = {
     padding: "0 5px",
     boxSizing:
       "border-box",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 800,
-    color: "#6c5600",
+    color: "var(--terminal-amber)",
   },
 
   markupSuffix: {
@@ -2245,25 +2245,25 @@ const styles = {
     justifyContent:
       "center",
     borderLeft:
-      "1px solid #e2d39d",
-    background: "#fff1bd",
-    fontSize: 10,
+      "1px solid var(--terminal-amber-border)",
+    background: "var(--terminal-amber-light)",
+    fontSize: 12,
     fontWeight: 800,
-    color: "#7a6100",
+    color: "var(--terminal-amber)",
   },
 
   configWithoutVat: {
     textAlign: "right",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: 750,
-    color: "#185f7a",
+    color: "var(--terminal-info)",
   },
 
   configWithVat: {
     textAlign: "right",
     fontSize: 13,
     fontWeight: 800,
-    color: "#426d31",
+    color: "var(--terminal-green)",
   },
 
   qtyControl: {
@@ -2271,7 +2271,7 @@ const styles = {
     alignItems: "center",
     height: 30,
     border:
-      "1px solid #d8d8d8",
+      "1px solid var(--terminal-border)",
     borderRadius: 7,
     overflow: "hidden",
   },
@@ -2280,8 +2280,8 @@ const styles = {
     width: 28,
     height: 28,
     border: "none",
-    background: "#f7f7f7",
-    color: "#333",
+    background: "var(--terminal-raised)",
+    color: "var(--terminal-text)",
     cursor: "pointer",
     fontSize: 15,
   },
@@ -2291,11 +2291,11 @@ const styles = {
     height: 28,
     border: "none",
     borderLeft:
-      "1px solid #e0e0e0",
+      "1px solid var(--terminal-border)",
     borderRight:
-      "1px solid #e0e0e0",
+      "1px solid var(--terminal-border)",
     textAlign: "center",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
     outline: "none",
     boxSizing:
@@ -2313,8 +2313,8 @@ const styles = {
     height: 25,
     border: "none",
     borderRadius: 5,
-    background: "#f3f3f3",
-    color: "#777",
+    background: "var(--terminal-raised)",
+    color: "var(--terminal-muted)",
     cursor: "pointer",
     fontSize: 15,
     lineHeight: 1,
@@ -2327,7 +2327,7 @@ const styles = {
     alignItems: "stretch",
     gap: 12,
     padding: 12,
-    background: "#fafafa",
+    background: "var(--terminal-raised)",
   },
 
   bottomTotals: {
@@ -2347,8 +2347,8 @@ const styles = {
     padding: 10,
     borderRadius: 8,
     border:
-      "1px solid #cfe9f2",
-    background: "#eef9fd",
+      "1px solid var(--terminal-info-border)",
+    background: "var(--terminal-info-light)",
   },
 
   totalWithVatBox: {
@@ -2360,27 +2360,27 @@ const styles = {
     padding: 10,
     borderRadius: 8,
     border:
-      "1px solid #d5e8cb",
-    background: "#f3faef",
+      "1px solid var(--terminal-green-border)",
+    background: "var(--terminal-green-light)",
   },
 
   totalPriceLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 800,
-    color: "#333",
+    color: "var(--terminal-text)",
   },
 
   totalWithoutVat: {
     fontSize: 17,
     fontWeight: 850,
-    color: "#185f7a",
+    color: "var(--terminal-info)",
     textAlign: "right",
   },
 
   totalWithVat: {
     fontSize: 19,
     fontWeight: 850,
-    color: "#426d31",
+    color: "var(--terminal-green)",
     textAlign: "right",
   },
 
@@ -2389,11 +2389,11 @@ const styles = {
     minHeight: 54,
     border: "none",
     borderRadius: 8,
-    background: "#111",
-    color: "#fff",
+    background: "var(--terminal-accent)",
+    color: "var(--terminal-accent-text)",
     cursor: "pointer",
     padding: "0 18px",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 700,
   },
 
@@ -2403,20 +2403,20 @@ const styles = {
     padding: 45,
     textAlign: "center",
     border:
-      "1px solid #e2e2e2",
+      "1px solid var(--terminal-border)",
     borderRadius: 12,
-    background: "#fff",
+    background: "var(--terminal-surface)",
   },
 
   emptySearchTitle: {
     fontSize: 15,
     fontWeight: 750,
-    color: "#333",
+    color: "var(--terminal-text)",
   },
 
   emptySearchText: {
     marginTop: 4,
-    fontSize: 11,
-    color: "#999",
+    fontSize: 12,
+    color: "var(--terminal-muted)",
   },
 };

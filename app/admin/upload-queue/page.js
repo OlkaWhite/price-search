@@ -7,13 +7,13 @@ import { priceAdminFetch } from "../../../lib/priceAdminFetch";
 const BUCKET="pricelists_upload";
 const ACTIVE=new Set(["uploading","queued","processing","review"]);
 const STATUS={
-  uploading:["Передача файла","#1d4ed8","#eff6ff"],
-  queued:["В очереди","#854d0e","#fef9c3"],
-  processing:["Обработка","#1d4ed8","#eff6ff"],
-  review:["Нужна проверка","#9a3412","#fff7ed"],
-  ok:["Обновлено","#166534","#dcfce7"],
-  error:["Ошибка","#991b1b","#fee2e2"],
-  cancelled:["Отменено","#475569","#f1f5f9"]
+  uploading:["Передача файла","var(--terminal-info)","var(--terminal-info-light)"],
+  queued:["В очереди","var(--terminal-amber)","var(--terminal-amber-light)"],
+  processing:["Обработка","var(--terminal-info)","var(--terminal-info-light)"],
+  review:["Нужна проверка","var(--terminal-amber)","var(--terminal-amber-light)"],
+  ok:["Обновлено","var(--terminal-green)","var(--terminal-green-light)"],
+  error:["Ошибка","var(--terminal-error)","var(--terminal-error-light)"],
+  cancelled:["Отменено","var(--terminal-sub)","var(--terminal-raised)"]
 };
 async function request(payload) {
   const options=payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{method:"GET"};
@@ -133,9 +133,9 @@ export default function UploadQueuePage() {
     finally{setStartBusy(false);refresh();}
   }
 
-  return <main style={{maxWidth:1500,minWidth:0,color:"#1f2937"}}>
+  return <main style={{maxWidth:1500,minWidth:0,color:"var(--terminal-text)"}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:16}}>
-      <div><h1 style={{margin:0,fontSize:26}}>Массовая загрузка прайсов</h1><p style={{margin:"6px 0 0",color:"#64748b",fontSize:14}}>Выбирайте файлы поставщиков, не дожидаясь завершения предыдущих заданий.</p></div>
+      <div><h1 style={{margin:0,fontSize:26}}>Массовая загрузка прайсов</h1><p style={{margin:"6px 0 0",color:"var(--terminal-muted)",fontSize:14}}>Выбирайте файлы поставщиков, не дожидаясь завершения предыдущих заданий.</p></div>
       <button style={secondary} onClick={refresh}>Обновить</button>
     </header>
     {error&&<div role="alert" style={alert}>{error}</div>}
@@ -150,8 +150,8 @@ export default function UploadQueuePage() {
         <Metric label="Ошибки / проверка (история)" value={jobs.filter(j=>j.status==="error"||j.status==="review").length}/>
       </div>
       <div style={{...panel,display:"flex",gap:12,justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",padding:12,marginBottom:16}}>
-        <div><span style={{color:workerOnline?"#15803d":"#b45309",fontWeight:700}}>{workerOnline?"● Недавний сигнал обработки":pending.length?"● Ожидается запуск обработчика":"● Очередь свободна"}</span><div style={{fontSize:13,color:"#64748b",marginTop:4}}>Последний сигнал: {fmtDate(data.heartbeat)}</div></div>
-        <div style={{fontSize:13,color:"#475569",maxWidth:520}}>Можно закрыть страницу после передачи файлов и успешного запроса запуска. Максимум: {fmtSize(data.maxSize)} на файл.</div>
+        <div><span style={{color:workerOnline?"var(--terminal-green)":"var(--terminal-amber)",fontWeight:700}}>{workerOnline?"● Недавний сигнал обработки":pending.length?"● Ожидается запуск обработчика":"● Очередь свободна"}</span><div style={{fontSize:13,color:"var(--terminal-muted)",marginTop:4}}>Последний сигнал: {fmtDate(data.heartbeat)}</div></div>
+        <div style={{fontSize:13,color:"var(--terminal-sub)",maxWidth:520}}>Можно закрыть страницу после передачи файлов и успешного запроса запуска. Максимум: {fmtSize(data.maxSize)} на файл.</div>
         <div><button style={secondary} disabled={startBusy||!pending.length} onClick={restartWorker}>{startBusy?"Запускаю…":"Запустить обработку"}</button>
         {!data.automaticStart&&<div style={muted}>Автозапуск не настроен. <a href="https://github.com/OlkaWhite/b2bpart-ops/actions" target="_blank" rel="noreferrer">GitHub Actions</a></div>}
         {startNotice&&<div role="status" style={{...muted,marginTop:4,maxWidth:300}}>{startNotice}</div>}</div>
@@ -162,11 +162,11 @@ export default function UploadQueuePage() {
       </div>
       <div style={{...panel,padding:0,overflowX:"auto"}}>
         <table style={{borderCollapse:"collapse",width:"100%",fontSize:13,minWidth:830}}>
-          <thead style={{background:"#f8fafc",textAlign:"left"}}><tr>{["Поставщик","Файл и валюта","Статус","Действия"].map(label=><th key={label} style={cell}>{label}</th>)}</tr></thead>
+          <thead style={{background:"var(--terminal-raised)",textAlign:"left"}}><tr>{["Поставщик","Файл и валюта","Статус","Действия"].map(label=><th key={label} style={cell}>{label}</th>)}</tr></thead>
           <tbody>{visible.map(s=>{
             const id=String(s.id),job=bySupplier.get(id),active=ACTIVE.has(job?.status),isBusy=!!busy[id],position=pending.findIndex(j=>j.id===job?.id);
             return <tr key={s.id}>
-              <td style={{...cell,width:"24%"}}><strong>{s.supplier||"Поставщик"} / {s.name||"—"}</strong><div style={muted}>#{id} · {fmtDate(s.last_upload_at)}</div>{s.upload_hint&&<details style={{fontSize:12,marginTop:6,color:"#64748b"}}><summary>Правило загрузки</summary>{s.upload_hint}</details>}</td>
+              <td style={{...cell,width:"24%"}}><strong>{s.supplier||"Поставщик"} / {s.name||"—"}</strong><div style={muted}>#{id} · {fmtDate(s.last_upload_at)}</div>{s.upload_hint&&<details style={{fontSize:12,marginTop:6,color:"var(--terminal-muted)"}}><summary>Правило загрузки</summary>{s.upload_hint}</details>}</td>
               <td style={{...cell,width:"29%"}}>
                 {!active&&<><input aria-label={"Файл "+s.supplier} key={id} type="file" accept=".csv,.xls,.xlsx,.xlsm" disabled={isBusy} style={{width:"100%",fontSize:12}} onChange={e=>setSelected(prev=>({...prev,[id]:e.target.files?.[0]||null}))}/>
                 <select aria-label="Валюта" style={{...input,marginTop:6,width:95,padding:"6px"}} disabled={isBusy} value={types[id]||s.price_type||"rub"} onChange={e=>setTypes(prev=>({...prev,[id]:e.target.value}))}><option value="rub">RUB</option><option value="usd">USD</option></select></>}
@@ -174,10 +174,10 @@ export default function UploadQueuePage() {
               </td>
               <td style={{...cell,width:"31%"}}>
                 {job?<><Status value={job.status}/><div style={{...muted,marginTop:6}}>{job.phase}{position>=0&&job.status!=="processing"?" · место "+(position+1):""}</div>
-                {job.status==="processing"&&<><progress max="100" value={job.progress} style={{width:"100%",accentColor:"#2563eb",height:10}}/><div style={muted}>{job.progress}% · {fmtN(job.rows_processed)} / {fmtN(job.rows_total)} строк</div></>}
+                {job.status==="processing"&&<><progress max="100" value={job.progress} style={{width:"100%",accentColor:"var(--terminal-accent)",height:10}}/><div style={muted}>{job.progress}% · {fmtN(job.rows_processed)} / {fmtN(job.rows_total)} строк</div></>}
                 {job.status==="ok"&&<div style={muted}>{fmtN(job.rows_inserted)} позиций · {fmtDate(job.finished_at)}</div>}
-                {job.error_text&&<div style={{fontSize:12,color:job.status==="error"?"#b91c1c":"#9a3412",marginTop:6,overflowWrap:"anywhere"}}>{job.error_text}</div>}</>:<span style={muted}>Нет заданий</span>}
-                {notices[id]&&<div role="alert" style={{fontSize:12,color:"#b91c1c",marginTop:6}}>{notices[id]}</div>}
+                {job.error_text&&<div style={{fontSize:12,color:job.status==="error"?"var(--terminal-error)":"var(--terminal-amber)",marginTop:6,overflowWrap:"anywhere"}}>{job.error_text}</div>}</>:<span style={muted}>Нет заданий</span>}
+                {notices[id]&&<div role="alert" style={{fontSize:12,color:"var(--terminal-error)",marginTop:6}}>{notices[id]}</div>}
               </td>
               <td style={cell}>
                 {isBusy?<span style={muted}>{busy[id]}</span>:active?<div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
@@ -193,7 +193,7 @@ export default function UploadQueuePage() {
       <h2 style={{fontSize:18,marginTop:24}}>История очереди</h2>
       <div style={{...panel,padding:0,overflowX:"auto"}}>
         <table style={{borderCollapse:"collapse",width:"100%",fontSize:13,minWidth:730}}>
-          <thead style={{background:"#f8fafc",textAlign:"left"}}><tr>{["Дата","Поставщик / файл","Статус","Позиций","Попытки","Результат"].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
+          <thead style={{background:"var(--terminal-raised)",textAlign:"left"}}><tr>{["Дата","Поставщик / файл","Статус","Позиций","Попытки","Результат"].map(x=><th key={x} style={cell}>{x}</th>)}</tr></thead>
           <tbody>{[...jobs].sort((a,b)=>Number(b.sequence)-Number(a.sequence)).map(j=><tr key={j.id}><td style={cell}>{fmtDate(j.created_at)}</td><td style={cell}><b>{supplierMap.get(String(j.pricelist_id))?.supplier||"#"+j.pricelist_id}</b><div style={{...muted,overflowWrap:"anywhere"}}>{j.file_name}</div></td><td style={cell}><Status value={j.status}/></td><td style={cell}>{fmtN(j.rows_inserted)} / {fmtN(j.rows_total)}</td><td style={cell}>{j.attempts}</td><td style={{...cell,maxWidth:320,overflowWrap:"anywhere"}}>{j.error_text||j.phase}</td></tr>)}
           {!jobs.length&&<tr><td colSpan={6} style={cell}>История пока пуста.</td></tr>}</tbody>
         </table>
@@ -201,12 +201,12 @@ export default function UploadQueuePage() {
     </>}
   </main>;
 }
-function Metric({label,value}){return <div style={{...panel,padding:13}}><div style={{fontSize:12,color:"#64748b"}}>{label}</div><strong style={{fontSize:24,lineHeight:1.6}}>{fmtN(value)}</strong></div>;}
-function Status({value}){const [label,color,background]=STATUS[value]||[value,"#475569","#f1f5f9"];return <span style={{display:"inline-block",borderRadius:99,padding:"4px 8px",fontSize:12,fontWeight:700,color,background}}>{label}</span>;}
-const panel={border:"1px solid #e2e8f0",borderRadius:12,background:"#fff"};
-const muted={fontSize:12,color:"#64748b"};
-const cell={padding:"12px 10px",borderBottom:"1px solid #e5e7eb",verticalAlign:"top"};
-const input={border:"1px solid #cbd5e1",borderRadius:8,padding:"9px 10px",boxSizing:"border-box",fontSize:13};
-const primary={border:"1px solid #2563eb",background:"#2563eb",color:"#fff",borderRadius:8,padding:"8px 11px",fontSize:13,cursor:"pointer"};
-const secondary={...primary,border:"1px solid #cbd5e1",background:"#fff",color:"#334155"};
-const alert={background:"#fef2f2",color:"#991b1b",padding:12,border:"1px solid #fecaca",borderRadius:9,marginBottom:12};
+function Metric({label,value}){return <div style={{...panel,padding:13}}><div style={{fontSize:12,color:"var(--terminal-muted)"}}>{label}</div><strong style={{fontSize:24,lineHeight:1.6}}>{fmtN(value)}</strong></div>;}
+function Status({value}){const [label,color,background]=STATUS[value]||[value,"var(--terminal-sub)","var(--terminal-raised)"];return <span style={{display:"inline-block",borderRadius:99,padding:"4px 8px",fontSize:12,fontWeight:700,color,background}}>{label}</span>;}
+const panel={border:"1px solid var(--terminal-border)",borderRadius:12,background:"var(--terminal-surface)"};
+const muted={fontSize:12,color:"var(--terminal-muted)"};
+const cell={padding:"12px 10px",borderBottom:"1px solid var(--terminal-border)",verticalAlign:"top"};
+const input={border:"1px solid var(--terminal-border)",borderRadius:8,padding:"9px 10px",boxSizing:"border-box",fontSize:13};
+const primary={border:"1px solid var(--terminal-border)",background:"var(--terminal-accent)",color:"var(--terminal-accent-text)",borderRadius:8,padding:"8px 11px",fontSize:13,cursor:"pointer"};
+const secondary={...primary,border:"1px solid var(--terminal-border)",background:"var(--terminal-surface)",color:"var(--terminal-sub)"};
+const alert={background:"var(--terminal-error-light)",color:"var(--terminal-error)",padding:12,border:"1px solid var(--terminal-error-border)",borderRadius:9,marginBottom:12};

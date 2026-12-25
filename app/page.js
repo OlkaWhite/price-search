@@ -3,8 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import "@fontsource-variable/inter";
-import "./terminal.css";
+import TerminalLogo from "../components/TerminalLogo";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
@@ -33,10 +32,6 @@ function terminalQtyClass(qty) {
   if (["есть", "в наличии", "in stock"].includes(value)) return "available";
   if (/транзит|ожидается|в пути/.test(value)) return "transit";
   return "unknown";
-}
-
-function TerminalLogo() {
-  return <Link href="/" className="terminal-logo" aria-label="b2bpart.ru"><span className="terminal-mark" aria-hidden="true">B<sup>²</sup></span><span className="terminal-logo-text">B2B<span>PART</span><small>ПРОФЕССИОНАЛЬНЫЙ ПОИСК</small></span></Link>;
 }
 
 export default function Page() {

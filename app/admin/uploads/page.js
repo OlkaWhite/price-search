@@ -438,7 +438,7 @@ export default function AdminUploadsPage() {
       <div style={{ marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>Загрузка прайсов</h1>
           <p><a href="/admin/upload-queue">Перейти к массовой загрузке (серверная очередь)</a></p>
-        <p style={{ marginTop: 8, color: "#666" }}>
+        <p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
           Загрузка CSV/XLS/XLSX во временную таблицу, проверка и перенос в offers
         </p>
       </div>
@@ -449,7 +449,7 @@ export default function AdminUploadsPage() {
       {loading ? (
         <div>Загружаю страницу...</div>
       ) : (
-        <div
+        <div className="portal-responsive-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "0.95fr 1.05fr",
@@ -479,9 +479,9 @@ export default function AdminUploadsPage() {
                   style={{
                     padding: "12px 14px",
                     borderRadius: 12,
-                    background: "#fff8e7",
-                    border: "1px solid #f3d9a4",
-                    color: "#7a4b00",
+                    background: "var(--terminal-amber-light)",
+                    border: "1px solid var(--terminal-amber-border)",
+                    color: "var(--terminal-amber)",
                     fontSize: 14,
                     lineHeight: 1.5,
                     whiteSpace: "pre-wrap"
@@ -522,7 +522,7 @@ export default function AdminUploadsPage() {
               </Field>
 
               {fileName && (
-                <div style={{ fontSize: 13, color: "#555", lineHeight: 1.6 }}>
+                <div style={{ fontSize: 13, color: "var(--terminal-sub)", lineHeight: 1.6 }}>
                   Выбран файл: <b>{fileName}</b>
                   {file?.size ? (
                     <>
@@ -533,7 +533,7 @@ export default function AdminUploadsPage() {
                   {isLargeFile ? (
                     <>
                       <br />
-                      <span style={{ color: "#c2410c", fontWeight: 600 }}>
+                      <span style={{ color: "var(--terminal-amber)", fontWeight: 600 }}>
                         Большой файл — используй режим без preview.
                       </span>
                     </>
@@ -622,7 +622,7 @@ export default function AdminUploadsPage() {
               <div style={{ marginTop: 18 }}>
                 <h3 style={{ marginBottom: 10 }}>Превью файла</h3>
 
-                <div style={{ overflowX: "auto", border: "1px solid #eee", borderRadius: 12 }}>
+                <div style={{ overflowX: "auto", border: "1px solid var(--terminal-border)", borderRadius: 12 }}>
                   <table
                     style={{
                       width: "100%",
@@ -638,8 +638,8 @@ export default function AdminUploadsPage() {
                             style={{
                               textAlign: "left",
                               padding: "10px 8px",
-                              borderBottom: "1px solid #eee",
-                              background: "#fafafa",
+                              borderBottom: "1px solid var(--terminal-border)",
+                              background: "var(--terminal-raised)",
                               whiteSpace: "nowrap"
                             }}
                           >
@@ -672,7 +672,7 @@ export default function AdminUploadsPage() {
             </div>
 
             {logs.length === 0 ? (
-              <div style={{ padding: 20, color: "#666" }}>Логов пока нет.</div>
+              <div style={{ padding: 20, color: "var(--terminal-muted)" }}>Логов пока нет.</div>
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table
@@ -700,8 +700,8 @@ export default function AdminUploadsPage() {
                           style={{
                             textAlign: "left",
                             padding: "12px 10px",
-                            borderBottom: "1px solid #eee",
-                            background: "#fafafa",
+                            borderBottom: "1px solid var(--terminal-border)",
+                            background: "var(--terminal-raised)",
                             whiteSpace: "nowrap"
                           }}
                         >
@@ -1209,7 +1209,7 @@ function formatFileSize(bytes) {
 function Field({ label, children }) {
   return (
     <div>
-      <div style={{ marginBottom: 8, fontSize: 13, color: "#666" }}>{label}</div>
+      <div style={{ marginBottom: 8, fontSize: 13, color: "var(--terminal-muted)" }}>{label}</div>
       {children}
     </div>
   );
@@ -1219,13 +1219,13 @@ function StatCard({ label, value }) {
   return (
     <div
       style={{
-        border: "1px solid #eee",
+        border: "1px solid var(--terminal-border)",
         borderRadius: 12,
         padding: 12,
-        background: "#fafafa"
+        background: "var(--terminal-raised)"
       }}
     >
-      <div style={{ fontSize: 12, color: "#666", marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 12, color: "var(--terminal-muted)", marginBottom: 6 }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 700 }}>{value ?? 0}</div>
     </div>
   );
@@ -1233,16 +1233,16 @@ function StatCard({ label, value }) {
 
 function StatusBadge({ status }) {
   const map = {
-    new: { label: "new", bg: "#eef6ff", color: "#1d4ed8" },
-    ok: { label: "ok", bg: "#ecfdf5", color: "#15803d" },
-    warning: { label: "warning", bg: "#fff7ed", color: "#c2410c" },
-    error: { label: "error", bg: "#fef2f2", color: "#b91c1c" }
+    new: { label: "new", bg: "var(--terminal-info-light)", color: "var(--terminal-info)" },
+    ok: { label: "ok", bg: "var(--terminal-green-light)", color: "var(--terminal-green)" },
+    warning: { label: "warning", bg: "var(--terminal-amber-light)", color: "var(--terminal-amber)" },
+    error: { label: "error", bg: "var(--terminal-error-light)", color: "var(--terminal-error)" }
   };
 
   const item = map[status] || {
     label: status || "—",
-    bg: "#f3f4f6",
-    color: "#374151"
+    bg: "var(--terminal-raised)",
+    color: "var(--terminal-sub)"
   };
 
   return (
@@ -1265,7 +1265,7 @@ function StatusBadge({ status }) {
 const inputStyle = {
   width: "100%",
   padding: "10px 12px",
-  border: "1px solid #ccc",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 10,
   fontSize: 14,
   boxSizing: "border-box"
@@ -1273,14 +1273,14 @@ const inputStyle = {
 
 const tdStyle = {
   padding: "12px 10px",
-  borderBottom: "1px solid #eee",
+  borderBottom: "1px solid var(--terminal-border)",
   verticalAlign: "top"
 };
 
 const cardStyle = {
-  border: "1px solid #e5e5e5",
+  border: "1px solid var(--terminal-border)",
   borderRadius: 16,
-  background: "#fff",
+  background: "var(--terminal-surface)",
   padding: 20,
   alignSelf: "start"
 };
@@ -1289,10 +1289,10 @@ const infoBoxStyle = {
   marginTop: 18,
   padding: 12,
   borderRadius: 12,
-  background: "#fafafa",
-  border: "1px solid #eee",
+  background: "var(--terminal-raised)",
+  border: "1px solid var(--terminal-border)",
   fontSize: 13,
-  color: "#555",
+  color: "var(--terminal-sub)",
   lineHeight: 1.5
 };
 
@@ -1300,18 +1300,18 @@ const successBoxStyle = {
   marginBottom: 16,
   padding: 12,
   borderRadius: 10,
-  border: "1px solid #cce5cc",
-  background: "#f3fff3",
-  color: "#2e6b2e"
+  border: "1px solid var(--terminal-green-border)",
+  background: "var(--terminal-green-light)",
+  color: "var(--terminal-green)"
 };
 
 const errorBoxStyle = {
   marginBottom: 16,
   padding: 12,
   borderRadius: 10,
-  border: "1px solid #f1b5b5",
-  background: "#fff5f5",
-  color: "#9b1c1c"
+  border: "1px solid var(--terminal-error-border)",
+  background: "var(--terminal-error-light)",
+  color: "var(--terminal-error)"
 };
 
 const statsGridStyle = {
@@ -1323,9 +1323,9 @@ const statsGridStyle = {
 const buttonPrimaryStyle = {
   padding: "12px 14px",
   borderRadius: 10,
-  border: "1px solid #2563eb",
-  background: "#2563eb",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   cursor: "pointer",
   fontSize: 14
 };
@@ -1333,9 +1333,9 @@ const buttonPrimaryStyle = {
 const buttonDarkStyle = {
   padding: "12px 14px",
   borderRadius: 10,
-  border: "1px solid #111",
-  background: "#111",
-  color: "#fff",
+  border: "1px solid var(--terminal-border)",
+  background: "var(--terminal-accent)",
+  color: "var(--terminal-accent-text)",
   cursor: "pointer",
   fontSize: 14
 };
@@ -1343,9 +1343,9 @@ const buttonDarkStyle = {
 const buttonWarnStyle = {
   padding: "12px 14px",
   borderRadius: 10,
-  border: "1px solid #c2410c",
-  background: "#fff7ed",
-  color: "#9a3412",
+  border: "1px solid var(--terminal-amber)",
+  background: "var(--terminal-amber-light)",
+  color: "var(--terminal-amber)",
   cursor: "pointer",
   fontSize: 14,
   fontWeight: 600

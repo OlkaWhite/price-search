@@ -211,7 +211,7 @@ marginBottom: 20
 >
 <div>
 <h1 style={{ margin: 0 }}>Аналитика</h1>
-<p style={{ marginTop: 8, color: "#666" }}>
+<p style={{ marginTop: 8, color: "var(--terminal-muted)" }}>
 Что ищут пользователи, как часто и кто активнее всего
 </p>
 </div>
@@ -221,9 +221,9 @@ onClick={loadAnalytics}
 style={{
 padding: "10px 14px",
 borderRadius: 10,
-border: "1px solid #111",
-background: "#111",
-color: "#fff",
+border: "1px solid var(--terminal-border)",
+background: "var(--terminal-accent)",
+color: "var(--terminal-accent-text)",
 cursor: "pointer",
 fontSize: 14
 }}
@@ -238,9 +238,9 @@ style={{
 marginBottom: 16,
 padding: 12,
 borderRadius: 10,
-border: "1px solid #f1b5b5",
-background: "#fff5f5",
-color: "#9b1c1c"
+border: "1px solid var(--terminal-error-border)",
+background: "var(--terminal-error-light)",
+color: "var(--terminal-error)"
 }}
 >
 {errorText}
@@ -265,7 +265,7 @@ marginBottom: 20
 <StatCard title="Авторизованных клиентов" value={stats.authorizedUsers} />
 </div>
 
-<div
+<div className="portal-responsive-grid"
 style={{
 display: "grid",
 gridTemplateColumns: "1fr 1fr",
@@ -312,7 +312,7 @@ onChange={(e) => setSelectedUserKey(e.target.value)}
 style={{
 width: "100%",
 padding: "10px 12px",
-border: "1px solid #ccc",
+border: "1px solid var(--terminal-border)",
 borderRadius: 10,
 fontSize: 14
 }}
@@ -369,9 +369,9 @@ function Panel({ title, children }) {
 return (
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
-background: "#fff",
+background: "var(--terminal-surface)",
 padding: 18
 }}
 >
@@ -385,13 +385,13 @@ function StatCard({ title, value }) {
 return (
 <div
 style={{
-border: "1px solid #e5e5e5",
+border: "1px solid var(--terminal-border)",
 borderRadius: 16,
 padding: 18,
-background: "#fff"
+background: "var(--terminal-surface)"
 }}
 >
-<div style={{ color: "#666", marginBottom: 8, fontSize: 13 }}>{title}</div>
+<div style={{ color: "var(--terminal-muted)", marginBottom: 8, fontSize: 13 }}>{title}</div>
 <div style={{ fontSize: 28, fontWeight: 700 }}>{value}</div>
 </div>
 );
@@ -399,7 +399,7 @@ background: "#fff"
 
 function SimpleTable({ columns, rows, emptyText }) {
 if (!rows.length) {
-return <div style={{ color: "#666" }}>{emptyText}</div>;
+return <div style={{ color: "var(--terminal-muted)" }}>{emptyText}</div>;
 }
 
 return (
@@ -419,8 +419,8 @@ key={col}
 style={{
 textAlign: "left",
 padding: "10px 8px",
-borderBottom: "1px solid #eee",
-background: "#fafafa",
+borderBottom: "1px solid var(--terminal-border)",
+background: "var(--terminal-raised)",
 whiteSpace: "nowrap"
 }}
 >
@@ -437,7 +437,7 @@ whiteSpace: "nowrap"
 key={cellIdx}
 style={{
 padding: "10px 8px",
-borderBottom: "1px solid #eee",
+borderBottom: "1px solid var(--terminal-border)",
 verticalAlign: "top"
 }}
 >

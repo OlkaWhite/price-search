@@ -110,21 +110,22 @@ export default function LoginPage() {
 
   return (
     <div
+      className="portal-login portal-secondary"
       style={{
-        minHeight: "100vh",
+        minHeight: "calc(100dvh - 66px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 24,
-        background: "#fafafa"
+        background: "var(--terminal-bg)"
       }}
     >
       <div
         style={{
           width: "100%",
           maxWidth: 420,
-          background: "#fff",
-          border: "1px solid #e5e5e5",
+          background: "var(--terminal-surface)",
+          border: "1px solid var(--terminal-border)",
           borderRadius: 16,
           padding: 24,
           boxShadow: "0 10px 30px rgba(0,0,0,0.08)"
@@ -134,7 +135,7 @@ export default function LoginPage() {
           {mode === "login" ? "Вход" : "Регистрация"}
         </h1>
 
-        <p style={{ color: "#666", marginTop: 8, marginBottom: 20 }}>
+        <p style={{ color: "var(--terminal-muted)", marginTop: 8, marginBottom: 20 }}>
           {mode === "login"
             ? "Войди в личный кабинет клиента."
             : "Создай аккаунт для личного кабинета."}
@@ -153,9 +154,9 @@ export default function LoginPage() {
               flex: 1,
               padding: "10px 12px",
               borderRadius: 10,
-              border: "1px solid #ccc",
-              background: mode === "login" ? "#111" : "#fff",
-              color: mode === "login" ? "#fff" : "#111",
+              border: "1px solid var(--terminal-border)",
+              background: mode === "login" ? "var(--terminal-accent)" : "var(--terminal-surface)",
+              color: mode === "login" ? "var(--terminal-accent-text)" : "var(--terminal-text)",
               cursor: "pointer"
             }}
           >
@@ -168,9 +169,9 @@ export default function LoginPage() {
               flex: 1,
               padding: "10px 12px",
               borderRadius: 10,
-              border: "1px solid #ccc",
-              background: mode === "signup" ? "#111" : "#fff",
-              color: mode === "signup" ? "#fff" : "#111",
+              border: "1px solid var(--terminal-border)",
+              background: mode === "signup" ? "var(--terminal-accent)" : "var(--terminal-surface)",
+              color: mode === "signup" ? "var(--terminal-accent-text)" : "var(--terminal-text)",
               cursor: "pointer"
             }}
           >
@@ -187,7 +188,7 @@ export default function LoginPage() {
             style={{
               width: "100%",
               padding: "10px 12px",
-              border: "1px solid #ccc",
+              border: "1px solid var(--terminal-border)",
               borderRadius: 10,
               fontSize: 14
             }}
@@ -201,7 +202,7 @@ export default function LoginPage() {
             style={{
               width: "100%",
               padding: "10px 12px",
-              border: "1px solid #ccc",
+              border: "1px solid var(--terminal-border)",
               borderRadius: 10,
               fontSize: 14
             }}
@@ -213,9 +214,9 @@ export default function LoginPage() {
             style={{
               padding: "12px 14px",
               borderRadius: 10,
-              border: "1px solid #111",
-              background: loading ? "#ddd" : "#111",
-              color: loading ? "#333" : "#fff",
+              border: "1px solid var(--terminal-border)",
+              background: loading ? "var(--terminal-raised)" : "var(--terminal-accent)",
+              color: loading ? "var(--terminal-text)" : "var(--terminal-accent-text)",
               cursor: loading ? "default" : "pointer",
               fontSize: 14
             }}
@@ -234,9 +235,9 @@ export default function LoginPage() {
               marginTop: 14,
               padding: 12,
               borderRadius: 10,
-              border: "1px solid #cce5cc",
-              background: "#f3fff3",
-              color: "#2e6b2e",
+              border: "1px solid var(--terminal-green-border)",
+              background: "var(--terminal-green-light)",
+              color: "var(--terminal-green)",
               fontSize: 14
             }}
           >
@@ -250,9 +251,9 @@ export default function LoginPage() {
               marginTop: 14,
               padding: 12,
               borderRadius: 10,
-              border: "1px solid #f1b5b5",
-              background: "#fff5f5",
-              color: "#9b1c1c",
+              border: "1px solid var(--terminal-error-border)",
+              background: "var(--terminal-error-light)",
+              color: "var(--terminal-error)",
               fontSize: 14
             }}
           >

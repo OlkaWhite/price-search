@@ -31,14 +31,9 @@ export default function AdminLayout({ children }) {
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        minHeight: "calc(100vh - 65px)"
-      }}
-    >
+    <div className="portal-admin-shell">
       <AdminSidebar />
-      <div style={{ flex: 1, padding: 24 }}>{children}</div>
+      <div className="portal-admin-content">{children}</div>
     </div>
   );
 }
