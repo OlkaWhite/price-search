@@ -326,6 +326,11 @@ export default function Page() {
     return req;
   }
 
+  function mergeSearchBrands(previous, values) {
+    return Array.from(new Set([...previous, ...values].filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, "ru"));
+  }
+
   function buildBrandsQuery(quickFilters) {
     let req = supabase.from("offers_view").select("brand");
     if (!quickFilters.exactPn || query.trim().length < 2) req = applyTextSearch(req);
@@ -333,6 +338,7 @@ export default function Page() {
   }
 
   async function loadSearchBrands(signal, quickFilters) {
+    if (signal.aborted) return;
     setLoadingBrands(true);
 
     try {
@@ -341,15 +347,12 @@ export default function Page() {
       if (signal.aborted) return;
       if (error) throw error;
 
-      const uniq = Array.from(
-        new Set((data || []).map((x) => x.brand).filter(Boolean))
-      ).sort((a, b) => a.localeCompare(b, "ru"));
-
-      setSearchBrands(uniq);
+      const incomingBrands = (data || []).map(x => x.brand);
+      setSearchBrands(prev => signal.aborted ? prev : mergeSearchBrands(prev, incomingBrands));
     } catch (e) {
       if (signal.aborted) return;
       console.error("Brands load failed:", e);
-      setSearchBrands([]);
+      // Keep choices already discovered in the visible offers.
     } finally {
       if (!signal.aborted) setLoadingBrands(false);
     }
@@ -380,6 +383,7 @@ export default function Page() {
 
       // Render prices and unlock pagination without waiting for analytics.
       setRows(prev => signal.aborted ? prev : reset ? incoming : [...prev, ...incoming]);
+      setSearchBrands(prev => signal.aborted ? prev : mergeSearchBrands(reset ? [] : prev, incoming.map(r => r.brand)));
       setPage(nextPage);
       setHasMore(incoming.length === PAGE_SIZE);
 
@@ -410,7 +414,7 @@ export default function Page() {
         setPage(0);
       }
 
-      return 0;
+      return null;
     } finally {
       if (!signal.aborted) {
         if (reset) setLoading(false);
@@ -440,13 +444,14 @@ export default function Page() {
     setPage(0);
     setHasMore(false);
     setLoadingMore(false);
+    setLoadingBrands(false);
 
-    const [foundCount] = await Promise.all([
-      runSearch(true, signal, brandValue, quickFilters),
-      loadSearchBrands(signal, quickFilters)
-    ]);
+    // Prioritize the priced page. The brand query may scan many of the same
+    // offers, so it must not compete with the critical initial search.
+    const foundCount = await runSearch(true, signal, brandValue, quickFilters);
 
     if (signal.aborted || foundCount === null) return;
+    if (foundCount > 0 || brandValue !== "ALL") void loadSearchBrands(signal, quickFilters);
     logSearchAction({
       queryText: query,
       brandValue,
