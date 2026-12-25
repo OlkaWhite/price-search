@@ -10,7 +10,7 @@ import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
 import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from "../lib/searchFilters.mjs";
 
-import { createSearchPlan, applySmartTextSearch, applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
+import { createSearchPlan, applySmartTextSearch, applySearchTier, loadRankedPage, START_CURSOR, rankedRpcArgs } from "../lib/smartSearch.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -76,6 +76,8 @@ export default function Page() {
   const searchControllerRef = useRef(null);
   const searchPlanRef = useRef(null);
   const searchCursorRef = useRef(START_CURSOR);
+  const rpcOffsetRef = useRef(0);
+  const rpcFallbackRef = useRef(false);
   const copyTimerRef = useRef(null);
   const topRef = useRef(null);
   const searchDockRef = useRef(null);
@@ -142,6 +144,8 @@ export default function Page() {
     searchControllerRef.current = null;
     searchPlanRef.current = null;
     searchCursorRef.current = START_CURSOR;
+    rpcOffsetRef.current = 0;
+    rpcFallbackRef.current = false;
   }
 
   useEffect(() => {
@@ -313,17 +317,40 @@ export default function Page() {
     setErrorText("");
 
     try {
-      const result = await loadRankedPage({
-        plan, cursor: reset ? START_CURSOR : searchCursorRef.current, pageSize: PAGE_SIZE, signal,
-        fetchTier: async (tier, offset, limit) => {
-          const { data, error } = await buildRowsQuery(brandValue, quickFilters, plan, tier)
-            .range(offset, offset + limit - 1).abortSignal(signal);
-          if (error) throw error;
-          return data || [];
+      let result;
+      if (!rpcFallbackRef.current) {
+        const offset = reset ? 0 : rpcOffsetRef.current;
+        const args = rankedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
+        const fields = isAdmin
+          ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
+          : "id,brand,pn,name,qty,price_byn,last_upload_at";
+        const { data, error } = await supabase.rpc("search_offers_ranked_v1", args).select(fields).abortSignal(signal);
+        if (signal.aborted) return null;
+        if (!error) {
+          const incoming = data || [];
+          result = {rows:incoming.slice(0,PAGE_SIZE),hasMore:incoming.length > PAGE_SIZE};
+          rpcOffsetRef.current = offset + result.rows.length;
+        } else if (offset === 0 && error.code === "PGRST202") {
+          // Staged deploy: if PostgREST has not yet loaded the new function,
+          // keep the existing preview search usable without mixing cursors.
+          rpcFallbackRef.current = true;
+        } else {
+          throw error;
         }
-      });
+      }
+      if (!result) {
+        result = await loadRankedPage({
+          plan, cursor: reset ? START_CURSOR : searchCursorRef.current, pageSize: PAGE_SIZE, signal,
+          fetchTier: async (tier, offset, limit) => {
+            const { data, error } = await buildRowsQuery(brandValue, quickFilters, plan, tier)
+              .range(offset, offset + limit - 1).abortSignal(signal);
+            if (error) throw error;
+            return data || [];
+          }
+        });
+        if (result && !signal.aborted) searchCursorRef.current = result.cursor;
+      }
       if (!result || signal.aborted) return null;
-      searchCursorRef.current = result.cursor;
       const incoming = result.rows;
 
       // Render prices and unlock pagination without waiting for analytics.
