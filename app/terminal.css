@@ -231,3 +231,11 @@
   .terminal-table tr.terminal-group-child { border-left:3px solid var(--terminal-accent); }
   .terminal-table tbody .terminal-group-child td:first-child { box-shadow:none; }
 }
+
+/* Display-only stock notation. A bordered, neutral tier is not a verified count. */
+.terminal-qty.estimated { color:var(--terminal-sub); background:transparent; box-shadow:inset 0 0 0 1px var(--terminal-muted); }
+.terminal-qty.unavailable { color:var(--terminal-muted); background:var(--terminal-bg); }
+.terminal-qty.reserved { color:var(--terminal-amber); background:var(--terminal-amber-light); }
+.terminal-qty-legend { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.terminal-qty-legend .terminal-qty { padding:2px 5px; font-size:11px; }
+@media(max-width:750px) { .terminal-results-footer { flex-wrap:wrap; } }
