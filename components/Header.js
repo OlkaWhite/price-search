@@ -8,6 +8,9 @@ export default function Header() {
   const pathname = usePathname();
   const { isAdmin, authReady } = useAuthState();
 
+  // The home page supplies the Terminal PRO navigation; other routes retain this header.
+  if (pathname === "/") return null;
+
   function isActive(href) {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);

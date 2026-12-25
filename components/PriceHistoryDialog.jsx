@@ -9,14 +9,14 @@ const PERIODS = [
   ["90d", "90 дней"],
   ["6m", "6 месяцев"]
 ];
-const COLORS = ["#2563eb", "#0f8b70", "#9333ea", "#d97706", "#0891b2", "#db2777"];
+const COLORS = ["#86adff", "#69dbad", "#c5a6ff", "#ffc974", "#6dd5ed", "#f7a7d6"];
 const button = {
-  border: "1px solid #d1d5db", borderRadius: 9, padding: "8px 12px",
-  background: "#fff", color: "#111827", fontSize: 13, cursor: "pointer", fontWeight: 600
+  border: "1px solid var(--terminal-border, #d1d5db)", borderRadius: 9, padding: "8px 12px",
+  background: "var(--terminal-raised, #fff)", color: "var(--terminal-text, #111827)", fontSize: 13, cursor: "pointer", fontWeight: 600
 };
-const panel = { border: "1px solid #e5e7eb", borderRadius: 12, padding: 14, marginTop: 16 };
-const th = { textAlign: "left", padding: "9px 10px", background: "#f8fafc", borderBottom: "1px solid #e5e7eb", whiteSpace: "nowrap" };
-const td = { padding: "8px 10px", borderBottom: "1px solid #e5e7eb", whiteSpace: "nowrap" };
+const panel = { border: "1px solid var(--terminal-border, #e5e7eb)", borderRadius: 12, padding: 14, marginTop: 16 };
+const th = { textAlign: "left", padding: "9px 10px", background: "var(--terminal-raised, #f8fafc)", borderBottom: "1px solid var(--terminal-border, #e5e7eb)", whiteSpace: "nowrap" };
+const td = { padding: "8px 10px", borderBottom: "1px solid var(--terminal-border, #e5e7eb)", whiteSpace: "nowrap" };
 
 function numeric(value) {
   if (value === null || value === undefined || value === "") return null;
@@ -60,7 +60,7 @@ function HistoryChart({ series, unit }) {
   const values = all.filter(p => p.v !== null).map(p => p.v);
   const times = [...new Set(all.map(p => p.t))].sort((a, b) => a - b);
   if (!values.length || !times.length) return (
-    <div style={{ padding: "28px 12px", textAlign: "center", color: "#6b7280" }}>
+    <div style={{ padding: "28px 12px", textAlign: "center", color: "var(--terminal-muted, #6b7280)" }}>
       Нет числовых цен за выбранный период.
     </div>
   );
@@ -100,12 +100,12 @@ function HistoryChart({ series, unit }) {
           {[0, 1, 2, 3, 4].map(i => {
             const v = ymin + (ymax - ymin) * i / 4;
             return <g key={i}>
-              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#e5e7eb" />
-              <text x={L - 9} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#6b7280">{money(v)}</text>
+              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--terminal-border, #e5e7eb)" />
+              <text x={L - 9} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--terminal-muted, #6b7280)">{money(v)}</text>
             </g>;
           })}
           {(xmin === xmax ? [xmin] : Array.from({ length: 5 }, (_, i) => xmin + (xmax - xmin) * i / 4)).map((time, i) => (
-            <text key={i} x={x(time)} y={H - 12} textAnchor="middle" fontSize="11" fill="#6b7280">{formatDate(time, true)}</text>
+            <text key={i} x={x(time)} y={H - 12} textAnchor="middle" fontSize="11" fill="var(--terminal-muted, #6b7280)">{formatDate(time, true)}</text>
           ))}
           {series.map(s => {
             let previous = null;
@@ -127,31 +127,31 @@ function HistoryChart({ series, unit }) {
             return (
               <g key={s.key}>
                 <path d={path} fill="none" stroke={s.color} strokeWidth="2.5" strokeDasharray={s.dashed ? "6 4" : undefined} strokeLinejoin="round" />
-                {circles.map((p, i) => <circle key={i} cx={x(p.t)} cy={y(p.val)} r="3" fill="#fff" stroke={s.color} strokeWidth="1.8" />)}
+                {circles.map((p, i) => <circle key={i} cx={x(p.t)} cy={y(p.val)} r="3" fill="var(--terminal-surface, #fff)" stroke={s.color} strokeWidth="1.8" />)}
               </g>
             );
           })}
-          {shown !== null && <line x1={x(shown)} x2={x(shown)} y1={T} y2={H - B} stroke="#64748b" strokeDasharray="4 4" />}
+          {shown !== null && <line x1={x(shown)} x2={x(shown)} y1={T} y2={H - B} stroke="var(--terminal-muted, #64748b)" strokeDasharray="4 4" />}
         </svg>
       </div>
       {shown !== null ? (
-        <div style={{ background: "#f8fafc", padding: "9px 12px", borderRadius: 8, fontSize: 13, display: "flex", gap: "8px 16px", flexWrap: "wrap" }}>
+        <div style={{ background: "var(--terminal-raised, #f8fafc)", padding: "9px 12px", borderRadius: 8, fontSize: 13, display: "flex", gap: "8px 16px", flexWrap: "wrap" }}>
           <strong>{formatDate(shown)}</strong>
           {series.map(s => {
             const p = s.points.filter(p => Date.parse(p.at) <= shown).at(-1);
             return <span key={s.key} style={{ color: s.color }}>{s.label}: {money(p?.value)} {unit}</span>;
           })}
         </div>
-      ) : <div style={{ minHeight: 34, color: "#6b7280", fontSize: 12 }}>Наведите на график, чтобы увидеть цену на дату.</div>}
+      ) : <div style={{ minHeight: 34, color: "var(--terminal-muted, #6b7280)", fontSize: 12 }}>Наведите на график, чтобы увидеть цену на дату.</div>}
     </div>
   );
 }
 
 function Metric({ label, value, accent = false }) {
   return (
-    <div style={{ flex: "1 1 190px", border: "1px solid #e5e7eb", padding: "12px 14px", borderRadius: 12 }}>
-      <div style={{ fontSize: 13, color: "#64748b" }}>{label}</div>
-      <div style={{ margin: "5px 0", fontSize: 21, fontWeight: 700, color: accent ? "#0f766e" : "#111827" }}>
+    <div style={{ flex: "1 1 190px", border: "1px solid var(--terminal-border, #e5e7eb)", padding: "12px 14px", borderRadius: 12 }}>
+      <div style={{ fontSize: 13, color: "var(--terminal-muted, #64748b)" }}>{label}</div>
+      <div style={{ margin: "5px 0", fontSize: 21, fontWeight: 700, color: accent ? "var(--terminal-green, #0f766e)" : "var(--terminal-text, #111827)" }}>
         {numeric(value) === null ? "—" : money(value) + " BYN"}
       </div>
     </div>
@@ -221,7 +221,7 @@ function AdminHistory({ list }) {
           {["USD", "RUB"].map(c => {
             const available = selected.points.some(p => numeric(p[c === "USD" ? "price_usd" : "price_rub"]) !== null);
             return <button key={c} type="button" disabled={!available} aria-pressed={chosenCurrency === c}
-              onClick={() => setCurrency(c)} style={{ ...button, background: chosenCurrency === c ? "#111827" : "#fff", color: chosenCurrency === c ? "#fff" : "#111827", opacity: available ? 1 : 0.45 }}>{c}</button>;
+              onClick={() => setCurrency(c)} style={{ ...button, background: chosenCurrency === c ? "var(--terminal-accent, #111827)" : "var(--terminal-raised, #fff)", color: chosenCurrency === c ? "var(--terminal-accent-text, #fff)" : "var(--terminal-text, #111827)", opacity: available ? 1 : 0.45 }}>{c}</button>;
           })}
         </div>
       </div>
@@ -243,7 +243,7 @@ function AdminHistory({ list }) {
           </tr>)}</tbody>
         </table>
       </div>}
-      <p style={{ fontSize: 12, color: "#64748b", marginBottom: 0 }}>«В прайсе» означает наличие позиции в прайс-листе, а не физический остаток на складе.</p>
+      <p style={{ fontSize: 12, color: "var(--terminal-muted, #64748b)", marginBottom: 0 }}>«В прайсе» означает наличие позиции в прайс-листе, а не физический остаток на складе.</p>
     </section>
   );
 }
@@ -294,30 +294,30 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
   const current = result?.current || {};
   const metrics = periodMetrics(points);
   const series = [
-    { key: "minimum", color: "#0f8b70", label: "Минимальная", points: points.map(p => ({ at: p.at, value: p.minimum_byn })) },
-    { key: "average", color: "#2563eb", dashed: true, label: "Средняя", points: points.map(p => ({ at: p.at, value: p.average_byn })) },
-    { key: "maximum", color: "#d97706", label: "Максимальная", points: points.map(p => ({ at: p.at, value: p.maximum_byn })) }
+    { key: "minimum", color: "var(--terminal-green, #0f8b70)", label: "Минимальная", points: points.map(p => ({ at: p.at, value: p.minimum_byn })) },
+    { key: "average", color: "#86adff", dashed: true, label: "Средняя", points: points.map(p => ({ at: p.at, value: p.average_byn })) },
+    { key: "maximum", color: "var(--terminal-amber, #d97706)", label: "Максимальная", points: points.map(p => ({ at: p.at, value: p.maximum_byn })) }
   ];
 
   return (
-    <dialog ref={ref} aria-labelledby="price-history-title" onCancel={e => { e.preventDefault(); onClose(); }}
+    <dialog className="terminal-history-dialog" ref={ref} aria-labelledby="price-history-title" onCancel={e => { e.preventDefault(); onClose(); }}
       onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}
-      style={{ width: "min(900px, calc(100vw - 24px))", maxWidth: "none", maxHeight: "calc(100dvh - 24px)", padding: 0, border: "1px solid #dbe3ee", borderRadius: 16, color: "#111827", background: "#fff", boxShadow: "0 18px 70px #0f172a40" }}>
-      <style>{'dialog::backdrop { background: rgba(15,23,42,.52); }'}</style>
+      style={{ width: "min(900px, calc(100vw - 24px))", maxWidth: "none", maxHeight: "calc(100dvh - 24px)", padding: 0, border: "1px solid var(--terminal-border, #dbe3ee)", borderRadius: 16, color: "var(--terminal-text, #111827)", background: "var(--terminal-surface, #fff)", boxShadow: "0 18px 70px #0f172a40" }}>
+      <style>{'dialog.terminal-history-dialog::backdrop { background: rgba(4,10,19,.72); backdrop-filter: blur(2px); }'}</style>
       <div style={{ padding: 20 }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div style={{ minWidth: 0 }}>
             <h2 id="price-history-title" style={{ margin: 0, fontSize: 21 }}>Анализ цены</h2>
             <div style={{ fontWeight: 600, fontSize: 14, marginTop: 7, overflowWrap: "anywhere" }}>P/N: {row.pn}</div>
-            <div style={{ fontSize: 13, color: "#64748b", marginTop: 4, overflowWrap: "anywhere" }}>{row.name} <span style={{ fontSize: 11 }}>(описание лучшего предложения)</span></div>
+            <div style={{ fontSize: 13, color: "var(--terminal-muted, #64748b)", marginTop: 4, overflowWrap: "anywhere" }}>{row.name} <span style={{ fontSize: 11 }}>(описание лучшего предложения)</span></div>
           </div>
           <button autoFocus type="button" onClick={onClose} aria-label="Закрыть анализ цены" style={{ ...button, fontSize: 19, padding: "3px 11px" }}>×</button>
         </div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "18px 0 14px" }}>
           {PERIODS.map(([id, label]) => <button key={id} type="button" onClick={() => setPeriod(id)} aria-pressed={period === id}
-            style={{ ...button, background: period === id ? "#111827" : "#fff", color: period === id ? "#fff" : "#111827" }}>{label}</button>)}
+            style={{ ...button, background: period === id ? "var(--terminal-accent, #111827)" : "var(--terminal-raised, #fff)", color: period === id ? "var(--terminal-accent-text, #fff)" : "var(--terminal-text, #111827)" }}>{label}</button>)}
         </div>
-        {loading ? <div role="status" style={{ padding: 30, textAlign: "center", color: "#64748b" }}>Загружаем анализ цены…</div>
+        {loading ? <div role="status" style={{ padding: 30, textAlign: "center", color: "var(--terminal-muted, #64748b)" }}>Загружаем анализ цены…</div>
           : errorText ? <div role="alert" style={panel}><div>{errorText}</div><button style={{ ...button, marginTop: 10 }} onClick={() => setRequest(n => n + 1)} type="button">Повторить</button></div>
           : <>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
@@ -329,12 +329,12 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
             <section style={panel}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
                 <h3 style={{ fontSize: 15, margin: 0 }}>Динамика цены · BYN с НДС</h3>
-                {metrics.change !== null && <span style={{ fontSize: 12, color: metrics.change < 0 ? "#0f766e" : metrics.change > 0 ? "#b45309" : "#64748b", fontWeight: 600 }}>
+                {metrics.change !== null && <span style={{ fontSize: 12, color: metrics.change < 0 ? "var(--terminal-green, #0f766e)" : metrics.change > 0 ? "var(--terminal-amber, #b45309)" : "var(--terminal-muted, #64748b)", fontWeight: 600 }}>
                   Изменение минимума: {metrics.change > 0 ? "+" : ""}{metrics.change.toFixed(2).replace(".", ",")}%
                 </span>}
               </div>
-              {points.length ? <HistoryChart series={series} unit="BYN" /> : <div style={{ padding: 18, color: "#64748b" }}>История по P/N пока не накоплена.</div>}
-              <p style={{ color: "#64748b", fontSize: 12, margin: "10px 0 0" }}>
+              {points.length ? <HistoryChart series={series} unit="BYN" /> : <div style={{ padding: 18, color: "var(--terminal-muted, #64748b)" }}>История по P/N пока не накоплена.</div>}
+              <p style={{ color: "var(--terminal-muted, #64748b)", fontSize: 12, margin: "10px 0 0" }}>
                 {result.resolution === "daily" ? "При большом числе изменений показаны дневные срезы. " : ""}Сравнение по совпадающему P/N. Названия и бренды могут различаться; одинаковые строки одного прайса сгруппированы по минимальной цене. Средняя за период взвешена по времени наблюдения. Отсутствие цены не считается нулём.
               </p>
               <details style={{ marginTop: 10, fontSize: 13 }}>

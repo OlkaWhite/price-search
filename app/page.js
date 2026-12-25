@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import "./terminal.css";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
@@ -9,9 +11,36 @@ import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalys
 
 const PAGE_SIZE = 50;
 
+function Icon({ name }) {
+  const paths = {
+    search: <><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4 4"/></>,
+    filter: <><path d="M3 5h18M6 12h12m-9 7h6"/></>,
+    chart: <><path d="M3 3v18h18M7 15l4-4 4 2 5-7"/></>,
+    basket: <><path d="M2 4h3l3 13h11l3-9H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></>,
+    message: <><path d="M21 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3l4 3v-3h7a2 2 0 0 0 2-2Z"/><path d="M7 8h10M7 12h7"/></>,
+    box: <><path d="m12 2 9 5-9 5-9-5 9-5ZM3 7v10l9 5 9-5V7m-9 5v10"/></>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+    settings: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></>,
+    user: <><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></>,
+  };
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+function terminalQtyClass(qty) {
+  const value = String(qty ?? "").trim().toLowerCase();
+  if (/^\d+(?:[.,]\d+)?$/.test(value) && Number(value.replace(",", ".")) > 0) return "available";
+  if (["есть", "в наличии", "in stock"].includes(value)) return "available";
+  if (/транзит|ожидается|в пути/.test(value)) return "transit";
+  return "unknown";
+}
+
+function TerminalLogo() {
+  return <Link href="/" className="terminal-logo" aria-label="b2bpart.ru"><span className="terminal-mark" aria-hidden="true">B<sup>²</sup></span><span className="terminal-logo-text">B2B<span>PART</span><small>ПРОФЕССИОНАЛЬНЫЙ ПОИСК</small></span></Link>;
+}
+
 export default function Page() {
   const router = useRouter();
-  const { isAdmin, user } = useAuthState();
+  const { isAdmin, user, authReady } = useAuthState();
 
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState("ALL");
@@ -487,499 +516,145 @@ export default function Page() {
     }
   }
 
+  const latestUpload = rows.reduce((latest, r) => {
+    const time = Date.parse(r.last_upload_at);
+    return Number.isFinite(time) && (!latest || time > Date.parse(latest)) ? r.last_upload_at : latest;
+  }, null);
+  const loadedBrandCount = new Set(rows.map(r => String(r.brand || "").trim().toLowerCase()).filter(Boolean)).size;
+  const emptyText = canSearch
+    ? loading ? "Идёт поиск..." : errorText || "Ничего не найдено. Попробуйте изменить запрос."
+    : "Начните вводить запрос (минимум 2 символа) или выберите бренд.";
+
   return (
-    <div
-      style={{
-        width: "98vw",
-        boxSizing: "border-box",
-        maxWidth: 2240,
-        margin: "0 auto",
-        padding: "20px 16px 120px"
-      }}
-    >
-      {message && <div style={successBoxStyle}>{message}</div>}
-      {analysisNotice && <div role="status" style={{ color: "#64748b", fontSize: 13, marginBottom: 8 }}>{analysisNotice}</div>}
-      {errorText && rows.length > 0 && <div style={errorBoxStyle}>{errorText}</div>}
-
-      <div style={searchHeroStyle}>
-        <h2 style={searchHeroTitleStyle}>Поиск по прайсам поставщиков</h2>
-
-        <div style={searchHeroTextStyle}>
-          Введи минимум 2 символа. Поиск идёт по <b>P/N</b> и по <b>наименованию</b>.
-          Можно искать по бренду через фильтр справа.
+    <div className="terminal-shell">
+      <aside className="terminal-sidebar" aria-label="Навигация по сервису">
+        <TerminalLogo />
+        <div className="terminal-nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+        <nav className="terminal-side-nav">
+          <Link href="/" aria-current="page" className="terminal-nav-current"><Icon name="search" /> Поиск товаров</Link>
+          {authReady && isAdmin && <Link href="/admin/analytics"><Icon name="chart" /> Аналитика</Link>}
+          {authReady && user && <Link href="/account"><Icon name="basket" /> Мои заявки</Link>}
+          {authReady && isAdmin && <Link href="/admin"><Icon name="settings" /> Админка</Link>}
+        </nav>
+        <div className="terminal-account-badge">
+          <span className="terminal-account-icon"><Icon name="user"/></span>
+          <div><strong>{!authReady ? "Вход…" : isAdmin ? "Администратор" : user ? "Клиент" : "Гость"}</strong><small>{!authReady ? "Проверка доступа" : user ? "Ваш аккаунт" : "Публичный доступ"}</small></div>
         </div>
+      </aside>
 
-        <div style={searchMetaRowStyle}>
-          <span style={searchHintChipStyle}>Поиск по артикулу</span>
-          <span style={searchHintChipStyle}>Поиск по наименованию</span>
-          <span style={searchHintChipStyle}>Фильтр по бренду</span>
+      <section className="terminal-workspace">
+        <header className="terminal-top">
+          <div className="terminal-mobile-logo"><TerminalLogo /></div>
+          <div className="terminal-breadcrumb">РАБОЧИЙ СТОЛ <span>/</span> <b>Поиск по прайсам</b></div>
+          <nav className="terminal-top-nav" aria-label="Быстрые ссылки">
+            <a href="https://t.me/OlkaWhite" target="_blank" rel="noopener noreferrer" aria-label="Связаться с менеджером"><Icon name="message" /><span>Менеджер</span></a>
+            {authReady && user && <Link href="/account" aria-label="Мои заявки"><Icon name="basket"/><span>Заявки</span></Link>}
+            {authReady && isAdmin && <Link href="/admin" className="terminal-admin-link"><Icon name="settings"/><span>Админка</span></Link>}
+          </nav>
+        </header>
+
+        <div className="terminal-content">
+          {message && <div role="status" className="terminal-notice terminal-success">{message}</div>}
+          {analysisNotice && <div role="status" className="terminal-notice">{analysisNotice}</div>}
+          {errorText && rows.length > 0 && <div role="alert" className="terminal-notice terminal-error">{errorText}</div>}
+
+          <section className="terminal-hero" aria-labelledby="terminal-search-title">
+            <div className="terminal-eyebrow"><span aria-hidden="true" /> ОБОРУДОВАНИЕ ДЛЯ БИЗНЕСА</div>
+            <h1 id="terminal-search-title">Найдите лучшую цену.</h1>
+            <p>Сравнивайте предложения поставщиков по парт-номеру и названию товара.</p>
+            <div className="terminal-controls">
+              <label className="terminal-search-field">
+                <Icon name="search"/>
+                <input
+                  aria-label="Поиск по парт-номеру или названию"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    resetSearchState();
+                    setBrand("ALL");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleSearchClick();
+                    }
+                  }}
+                  placeholder="Поиск: парт-номер или текст..."
+                />
+              </label>
+              <label className="terminal-select-field">
+                <Icon name="filter"/>
+                <select aria-label="Бренд" value={brand} onChange={(e) => handleBrandChange(e.target.value)}>
+                  <option value="ALL">Все бренды</option>
+                  {visibleBrands.map(b => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
+              <button type="button" className="terminal-submit" onClick={() => handleSearchClick()} disabled={!canSearch || loading || loadingMore}>
+                <Icon name="search" /> {loading ? "Ищу..." : "Поиск"}
+              </button>
+            </div>
+            <div className="terminal-hints">
+              <span>Минимум 2 символа</span><span className="terminal-chip">Поиск по P/N</span><span className="terminal-chip">По наименованию</span><span className="terminal-chip">По бренду</span>
+            </div>
+          </section>
+
+          <div className="terminal-overview" aria-label="Сведения о результатах">
+            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>Загружено предложений</small><strong>{rows.length}</strong></div></div>
+            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="filter"/></span><div><small>Бренды в выдаче</small><strong>{loadedBrandCount}</strong></div></div>
+            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="clock"/></span><div><small>Последний прайс в выдаче</small><strong>{latestUpload ? formatUpdateDate(latestUpload) : "—"}</strong></div></div>
+          </div>
+
+          <section className="terminal-results" aria-labelledby="terminal-results-title" aria-busy={loading || loadingMore}>
+            <div className="terminal-results-header">
+              <div><h2 id="terminal-results-title">Предложения <span>{rows.length}</span></h2><p aria-live="polite">{rows.length > 0 ? `Загружено: ${rows.length}` : "Результатов пока нет"} · BYN с НДС</p></div>
+              <div className="terminal-result-meta">
+                {brand !== "ALL" && <span className="terminal-meta-badge">Бренд: {brand}</span>}
+                {loadingBrands && <span className="terminal-meta-badge">Обновляю бренды...</span>}
+                <span className="terminal-meta-badge"><Icon name="filter"/> Сначала дешевле</span>
+              </div>
+            </div>
+
+            <div className="terminal-table-wrap">
+              <table className={`terminal-table${isAdmin ? " terminal-table-admin" : ""}${user ? " terminal-table-user" : ""}`}>
+                <colgroup>
+                  <col className="terminal-col-brand" /><col className="terminal-col-pn"/><col className="terminal-col-name"/>
+                  <col className="terminal-col-qty"/><col className="terminal-col-price"/><col className="terminal-col-date"/>
+                  {user && <col className="terminal-col-order"/>}{isAdmin && <col className="terminal-col-supplier"/>}
+                </colgroup>
+                <thead><tr>{["Бренд","P/N","Наименование","Кол-во","BYN с НДС","Дата прайса",...(user ? ["Заказ"] : []),...(isAdmin ? ["Прайс"] : [])].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
+                <tbody>
+                  {rows.map((r, idx) => {
+                    const rowKey = String(r.id || `${r.brand}-${r.pn}`);
+                    const isPrimary = primaryAnalysisIndices.has(idx);
+                    return (
+                      <tr key={`${r.id || r.pn}-${idx}`}>
+                        <td data-label="Бренд" className="terminal-brand-cell">{r.brand || "—"}</td>
+                        <td data-label="P/N" className="terminal-pn-cell">{r.pn || "—"}</td>
+                        <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
+                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}><i aria-hidden="true"/>{r.qty ?? "—"}</span></td>
+                        <td data-label="BYN с НДС" className="terminal-price-cell">
+                          <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{getDisplayPrice(r)}</div>
+                          {isPrimary && <><span className="terminal-best-label">Лучшая цена по P/N</span><button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/> Анализ цены</button></>}
+                        </td>
+                        <td data-label="Дата прайса" className="terminal-date-cell">{formatUpdateDate(r.last_upload_at)}</td>
+                        {user && <td data-label="Заказ" className="terminal-order-cell"><button type="button" onClick={() => handleAddToOrder(r)} disabled={addingKey === rowKey} className="terminal-order-button"><Icon name="basket"/>{addingKey === rowKey ? "Добавляю..." : "В заказ"}</button></td>}
+                        {isAdmin && <td data-label="Прайс" className="terminal-supplier-cell">{r.pricelist_name || "—"}</td>}
+                      </tr>
+                    );
+                  })}
+                  {rows.length === 0 && <tr className="terminal-empty-row"><td colSpan={6 + (user ? 1 : 0) + (isAdmin ? 1 : 0)}><span className="terminal-empty-icon"><Icon name="search"/></span><strong>{emptyText}</strong></td></tr>}
+                </tbody>
+              </table>
+            </div>
+            <footer className="terminal-results-footer"><span>Показано: {rows.length}{hasMore ? " · есть ещё" : ""}</span><span>Все цены с НДС · BYN</span></footer>
+          </section>
+          {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
+          <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
         </div>
+      </section>
 
-        <div style={searchControlsRowStyle}>
-          <input
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              resetSearchState();
-              setBrand("ALL");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                handleSearchClick();
-              }
-            }}
-            placeholder="Поиск: парт-номер или текст..."
-            style={searchInputStyle}
-          />
-
-          <select
-            value={brand}
-            onChange={(e) => {
-              handleBrandChange(e.target.value);
-            }}
-            style={searchSelectStyle}
-          >
-            <option value="ALL">Все бренды</option>
-            {visibleBrands.map((b) => (
-              <option key={b} value={b}>
-                {b}
-              </option>
-            ))}
-          </select>
-
-          <button
-            onClick={() => handleSearchClick()}
-            disabled={!canSearch || loading}
-            style={{
-              ...searchButtonStyle,
-              opacity: !canSearch || loading ? 0.65 : 1,
-              cursor: !canSearch || loading ? "default" : "pointer"
-            }}
-          >
-            {loading ? "Ищу..." : "Поиск"}
-          </button>
-        </div>
-
-        <div style={searchMetaRowStyle}>
-          <span style={searchMetaBadgeStyle}>
-            {rows.length > 0 ? `Загружено: ${rows.length}` : "Результатов пока нет"}
-          </span>
-
-          {brand !== "ALL" && (
-            <span style={searchMetaBadgeStyle}>Бренд: {brand}</span>
-          )}
-
-          {loadingBrands && (
-            <span style={searchMetaBadgeStyle}>Обновляю бренды...</span>
-          )}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 16 }}>
-        <div style={searchTableWrapStyle}>
-          <table style={searchTableStyle}>
-            <colgroup>
-              <col style={{ width: "130px" }} />
-              <col style={{ width: "200px" }} />
-              <col style={{ width: "auto" }} />
-              <col style={{ width: "90px" }} />
-              <col style={{ width: "140px" }} />
-              <col style={{ width: "120px" }} />
-              {user ? <col style={{ width: "130px" }} /> : null}
-              {isAdmin ? <col style={{ width: "180px" }} /> : null}
-            </colgroup>
-
-            <thead>
-              <tr>
-                {[
-                  "Бренд",
-                  "P/N",
-                  "Наименование",
-                  "Кол-во",
-                  "BYN с НДС",
-                  "Дата прайса",
-                  ...(user ? ["Заказ"] : []),
-                  ...(isAdmin ? ["Прайс"] : [])
-                ].map((h) => (
-                  <th
-                    key={h}
-                    style={{
-                      ...searchThStyle,
-                      whiteSpace: h === "Наименование" ? "normal" : "nowrap"
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            <tbody>
-              {rows.map((r, idx) => {
-                const rowKey = String(r.id || `${r.brand}-${r.pn}-${idx}`);
-
-                return (
-                  <tr
-                    key={`${r.brand}-${r.pn}-${r.price_byn}-${idx}`}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = "#F8FAFF";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = "";
-                    }}
-                    style={{ transition: "background 0.15s ease" }}
-                  >
-                    <td style={brandCellStyle}>{r.brand || "—"}</td>
-                    <td style={pnCellStyle}>{r.pn || "—"}</td>
-                    <td style={nameCellStyle}>{r.name || "—"}</td>
-                    <td style={qtyCellStyle}>{r.qty ?? "—"}</td>
-                    <td style={priceCellStyle}>
-                      <div>{getDisplayPrice(r)}</div>
-                      {primaryAnalysisIndices.has(idx) && <button
-                        type="button"
-                        onClick={() => setHistoryRow(r)}
-                        disabled={!r.id}
-                        aria-label={`Анализ цены ${r.pn || ""}`}
-                        title="Анализ цены по P/N за 6 месяцев"
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: 5,
-                          marginTop: 6, padding: "4px 8px", fontSize: 11,
-                          fontWeight: 600, color: "#1d4ed8", background: "#eff6ff",
-                          border: "1px solid #bfdbfe", borderRadius: 7,
-                          cursor: r.id ? "pointer" : "default"
-                        }}
-                      >
-                        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                          <path d="M2 2v12h12M4 10l3-3 3 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                        Анализ цены
-                      </button>}
-                    </td>
-                    <td style={dateCellStyle}>{formatUpdateDate(r.last_upload_at)}</td>
-
-                    {user ? (
-                      <td style={searchTdStyle}>
-                        <button
-                          onClick={() => handleAddToOrder(r)}
-                          disabled={addingKey === rowKey}
-                          style={{
-                            ...orderButtonStyle,
-                            opacity: addingKey === rowKey ? 0.7 : 1,
-                            cursor: addingKey === rowKey ? "default" : "pointer"
-                          }}
-                        >
-                          {addingKey === rowKey ? "Добавляю..." : "В заказ"}
-                        </button>
-                      </td>
-                    ) : null}
-
-                    {isAdmin ? (
-                      <td style={searchTdStyle}>{r.pricelist_name || "—"}</td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-
-              {rows.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6 + (user ? 1 : 0) + (isAdmin ? 1 : 0)}
-                    style={{
-                      ...searchTdStyle,
-                      padding: "16px 12px",
-                      color: "#666"
-                    }}
-                  >
-                    {canSearch
-                      ? loading
-                        ? "Идёт поиск..."
-                        : errorText
-                        ? errorText
-                        : "Ничего не найдено. Попробуйте ввести без символов - / \\"
-                      : "Начни вводить запрос (минимум 2 символа) или выбери бренд."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {rows.length > 0 && hasMore && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            marginTop: 20
-          }}
-        >
-          <button
-            onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)}
-            disabled={loadingMore}
-            style={{
-              padding: "12px 18px",
-              borderRadius: 12,
-              border: "1px solid #111827",
-              background: loadingMore ? "#ddd" : "#111827",
-              color: loadingMore ? "#333" : "#fff",
-              cursor: loadingMore ? "default" : "pointer",
-              fontSize: 14,
-              fontWeight: 600,
-              boxShadow: "0 6px 16px rgba(17, 24, 39, 0.14)"
-            }}
-          >
-            {loadingMore ? "Загружаю..." : "Загрузить еще"}
-          </button>
-        </div>
-      )}
-
-      {historyRow && (
-        <PriceHistoryDialog key={`${user?.id || "guest"}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />
-      )}
-
-      {showScrollTop && (
-        <button
-          onClick={scrollToTop}
-          style={{
-            position: "fixed",
-            right: 24,
-            bottom: 24,
-            zIndex: 1000,
-            padding: "12px 16px",
-            borderRadius: 999,
-            border: "1px solid #111827",
-            background: "#111827",
-            color: "#fff",
-            cursor: "pointer",
-            fontSize: 14,
-            fontWeight: 600,
-            boxShadow: "0 8px 24px rgba(0,0,0,0.18)"
-          }}
-        >
-          В начало списка
-        </button>
-      )}
+      {historyRow && <PriceHistoryDialog key={`${user?.id || "guest"}-${historyRow.id}`} row={historyRow} isAdmin={isAdmin} onClose={() => setHistoryRow(null)} />}
+      {showScrollTop && <button className="terminal-scroll-top" onClick={scrollToTop} type="button">В начало списка</button>}
     </div>
   );
 }
-
-const searchHeroStyle = {
-  marginTop: 8,
-  marginBottom: 20,
-  padding: "18px 18px 16px",
-  border: "1px solid #E5E7EB",
-  borderRadius: 18,
-  background:
-    "linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(248,250,252,1) 100%)",
-  boxShadow: "0 10px 30px rgba(15, 23, 42, 0.05)"
-};
-
-const searchHeroTitleStyle = {
-  margin: 0,
-  fontSize: 18,
-  fontWeight: 700,
-  color: "#111827"
-};
-
-const searchHeroTextStyle = {
-  marginTop: 8,
-  color: "#6B7280",
-  fontSize: 14,
-  lineHeight: 1.5
-};
-
-const searchControlsRowStyle = {
-  display: "flex",
-  gap: 12,
-  alignItems: "center",
-  marginTop: 18,
-  flexWrap: "wrap",
-  justifyContent: "flex-start"
-};
-
-const searchInputStyle = {
-  width: 420,
-  maxWidth: "100%",
-  padding: "12px 14px",
-  border: "1px solid #D1D5DB",
-  borderRadius: 12,
-  fontSize: 14,
-  background: "#fff",
-  color: "#111827",
-  outline: "none",
-  boxShadow: "inset 0 1px 2px rgba(15,23,42,0.03)"
-};
-
-const searchSelectStyle = {
-  minWidth: 220,
-  padding: "12px 14px",
-  border: "1px solid #D1D5DB",
-  borderRadius: 12,
-  fontSize: 14,
-  background: "#fff",
-  color: "#111827"
-};
-
-const searchButtonStyle = {
-  padding: "12px 18px",
-  borderRadius: 12,
-  border: "1px solid #111827",
-  background: "#111827",
-  color: "#fff",
-  cursor: "pointer",
-  fontSize: 14,
-  fontWeight: 600,
-  boxShadow: "0 6px 16px rgba(17, 24, 39, 0.14)"
-};
-
-const searchMetaRowStyle = {
-  display: "flex",
-  gap: 10,
-  alignItems: "center",
-  flexWrap: "wrap",
-  marginTop: 14
-};
-
-const searchMetaBadgeStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  gap: 6,
-  padding: "8px 12px",
-  borderRadius: 999,
-  background: "#F3F4F6",
-  color: "#374151",
-  fontSize: 13,
-  fontWeight: 500
-};
-
-const searchHintChipStyle = {
-  display: "inline-flex",
-  alignItems: "center",
-  padding: "6px 10px",
-  borderRadius: 999,
-  background: "#EEF2FF",
-  color: "#3559A8",
-  fontSize: 12,
-  fontWeight: 600
-};
-
-const searchTableWrapStyle = {
-  overflowX: "auto",
-  maxWidth: "100%",
-  border: "1px solid #E5E7EB",
-  borderRadius: 16,
-  background: "#fff",
-  boxShadow: "0 6px 20px rgba(15, 23, 42, 0.04)"
-};
-
-const searchTableStyle = {
-  width: "100%",
-  minWidth: 1200,
-  borderCollapse: "separate",
-  borderSpacing: 0,
-  fontSize: 13,
-  tableLayout: "fixed"
-};
-
-const searchThStyle = {
-  padding: "14px 12px",
-  textAlign: "left",
-  background: "#F5F7FA",
-  borderBottom: "1px solid #E2E8F0",
-  color: "#555",
-  fontSize: 12,
-  fontWeight: 600,
-  textTransform: "uppercase",
-  letterSpacing: "0.4px",
-  verticalAlign: "top"
-};
-
-const searchTdStyle = {
-  padding: "12px 12px",
-  borderBottom: "1px solid #EEF2F7",
-  verticalAlign: "top",
-  color: "#374151",
-  lineHeight: 1.5,
-  fontSize: 14,
-  fontFamily: "inherit",
-  overflowWrap: "anywhere",
-  wordBreak: "break-word",
-  whiteSpace: "normal"
-};
-
-const brandCellStyle = {
-  ...searchTdStyle,
-  color: "#4B5563",
-  fontWeight: 500,
-  whiteSpace: "normal",
-  overflowWrap: "anywhere",
-  wordBreak: "break-word"
-};
-
-const pnCellStyle = {
-  ...searchTdStyle,
-  color: "#4B5563",
-  fontWeight: 500,
-  whiteSpace: "normal",
-  overflowWrap: "anywhere",
-  wordBreak: "break-word"
-};
-
-const nameCellStyle = {
-  ...searchTdStyle,
-  color: "#1F2937",
-  fontWeight: 500,
-  whiteSpace: "normal",
-  overflowWrap: "anywhere",
-  wordBreak: "break-word"
-};
-
-const qtyCellStyle = {
-  ...searchTdStyle,
-  whiteSpace: "nowrap",
-  textAlign: "center",
-  color: "#374151"
-};
-
-const priceCellStyle = {
-  ...searchTdStyle,
-  fontWeight: 600,
-  color: "#111827",
-  whiteSpace: "nowrap"
-};
-
-const dateCellStyle = {
-  ...searchTdStyle,
-  color: "#6B7280",
-  whiteSpace: "nowrap"
-};
-
-const orderButtonStyle = {
-  padding: "8px 12px",
-  borderRadius: 10,
-  border: "1px solid #111827",
-  background: "#111827",
-  color: "#fff",
-  fontSize: 13,
-  fontWeight: 600,
-  whiteSpace: "nowrap"
-};
-
-const successBoxStyle = {
-  marginBottom: 16,
-  padding: 12,
-  borderRadius: 10,
-  border: "1px solid #cce5cc",
-  background: "#f3fff3",
-  color: "#2e6b2e"
-};
-
-const errorBoxStyle = {
-  marginBottom: 16,
-  padding: 12,
-  borderRadius: 10,
-  border: "1px solid #f1b5b5",
-  background: "#fff5f5",
-  color: "#9b1c1c"
-};
