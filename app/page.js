@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import "@fontsource-variable/inter";
 import "./terminal.css";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
