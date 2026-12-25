@@ -1,5 +1,6 @@
 /* Shared Terminal PRO palette and price-search layout. */
 :root {
+  --terminal-gutter: clamp(8px, .7vw, 14px);
   --terminal-bg: #111823;
   --terminal-surface: #182231;
   --terminal-raised: #202d3f;
@@ -58,7 +59,7 @@
 .terminal-account-badge strong { display:block;font-size:13px;font-weight:650;overflow-wrap:anywhere; }
 .terminal-account-badge small { display:block;margin-top:4px;color:var(--terminal-muted);font-size:11px; }
 .terminal-workspace { flex:1;min-width:0; }
-.terminal-top { position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:66px;padding:12px 28px;background:#141e2c;border-bottom:1px solid var(--terminal-border); }
+.terminal-top { position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:66px;padding:12px var(--terminal-gutter);background:#141e2c;border-bottom:1px solid var(--terminal-border); }
 .terminal-mobile-logo { display:none; }
 .terminal-breadcrumb { display:flex;align-items:center;gap:9px;color:var(--terminal-muted);font-size:12px;letter-spacing:.3px;white-space:nowrap; }
 .terminal-breadcrumb b { color:var(--terminal-text);font-size:14px;font-weight:650;letter-spacing:0; }
@@ -66,7 +67,7 @@
 .terminal-top-nav a { display:flex;align-items:center;gap:7px;color:var(--terminal-sub);font-size:14px;font-weight:550;white-space:nowrap; }
 .terminal-top-nav a:hover { color:var(--terminal-accent); }
 .terminal-top-nav .terminal-admin-link { border:1px solid var(--terminal-border);border-radius:8px;padding:8px 11px;color:var(--terminal-text); }
-.terminal-content { max-width:1920px;margin:auto;padding:26px 28px 80px; }
+.terminal-content { width:100%;min-width:0;margin:0;padding:26px var(--terminal-gutter) 80px; }
 .terminal-hero { display:flex;flex-direction:column;gap:0; }
 .terminal-eyebrow { color:var(--terminal-accent);font-size:11px;letter-spacing:1px;font-weight:750;display:flex;align-items:center;gap:7px; }
 .terminal-eyebrow>span { width:7px;height:7px;border-radius:50%;background:var(--terminal-green); }
@@ -141,22 +142,22 @@
 .terminal-footer { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 0 0;color:var(--terminal-muted);font-size:12px; }
 .terminal-footer strong { color:var(--terminal-text);font-size:15px;letter-spacing:-.55px; } .terminal-footer strong>span { color:var(--terminal-accent); }
 .terminal-history-dialog:focus-visible { outline:2px solid var(--terminal-accent);outline-offset:3px; }
-@media(max-width:1250px) {
-  .terminal-sidebar { width:188px;flex-basis:188px;padding-inline:11px; }
+@media(max-width:1580px) {
+  .terminal-sidebar { width:180px;flex-basis:180px;padding-inline:10px; }
   .terminal-logo { gap:8px; }.terminal-logo-text { font-size:17px; }.terminal-logo-text small { font-size:7px; }
-  .terminal-content { padding:22px 18px 70px; }.terminal-top { padding-inline:18px; }
+  .terminal-content { padding-block:22px 70px; }
 }
-@media(max-width:1150px) {
+@media(max-width:1320px) {
   .terminal-sidebar { display:none; }
   .terminal-mobile-logo { display:block; }.terminal-mobile-logo .terminal-logo { padding:0; }.terminal-breadcrumb { display:none; }
-  .terminal-top { min-height:62px; }.terminal-content { padding:20px 16px 70px; }
+  .terminal-top { min-height:62px; }.terminal-content { padding-block:20px 70px; }
 }
 @media(max-width:900px) {
   .terminal-top { gap:8px;padding:12px; }.terminal-top-nav { gap:9px; }.terminal-top-nav a { gap:5px;font-size:12px; }.terminal-top-nav .terminal-admin-link{padding:7px;}
   .terminal-top-nav a[aria-label="Связаться с менеджером"] span { display:none; }
   .terminal-top-nav a[aria-label="Связаться с менеджером"] { padding:6px; }.terminal-logo-text small { display:none; }
   .terminal-mark { width:31px;height:31px;font-size:20px; }.terminal-mark sup { font-size:9px;right:4px;top:5px; }
-  .terminal-content { padding:20px 12px 65px; }.terminal-hero h1 { font-size:28px; }.terminal-hero p { font-size:14px; }
+  .terminal-content { padding-block:20px 65px; }.terminal-hero h1 { font-size:28px; }.terminal-hero p { font-size:14px; }
   .terminal-controls { grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:14px; }
   .terminal-search-field { grid-column:1/-1;min-height:46px; }.terminal-select-field { min-height:43px; }.terminal-submit { min-height:43px;padding:0 15px; }
   .terminal-hints { gap:5px;font-size:11px; }.terminal-chip { padding:4px 6px;font-size:11px; }
