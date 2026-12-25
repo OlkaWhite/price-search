@@ -319,6 +319,7 @@ export default function Page() {
     void loadInferredBrands({rows:incoming,signal,
       lookup:(ids,requestSignal)=>supabase.rpc("infer_placeholder_brand_v1",{p_offer_ids:ids}).abortSignal(requestSignal),
       update:setInferredBrands,
+      onFound:(labels,requestSignal)=>setSearchBrands(prev=>requestSignal.aborted?prev:mergeSearchBrands(prev,labels)),
       onError:e=>console.warn("Brand inference unavailable:",e?.code||"request")
     });
   }
@@ -342,7 +343,7 @@ export default function Page() {
         const offset = reset ? 0 : rpcOffsetRef.current;
         const selectedBrand=brandValue !== "ALL";
         const args = selectedBrand ? brandedGroupedArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1) : groupedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
-        const { data, error } = await supabase.rpc(selectedBrand ? "search_offers_grouped_brand_v1" : quickFilters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1", args).abortSignal(signal);
+        const { data, error } = await supabase.rpc(selectedBrand ? (brandValue==="brand" ? "search_offers_grouped_brand_v1" : "search_offers_grouped_inferred_brand_v1") : quickFilters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1", args).abortSignal(signal);
         if (signal.aborted) return null;
         if (error) throw error;
         const incoming = unwrapGroupedOffers(data || []);
@@ -356,13 +357,13 @@ export default function Page() {
         const fields = isAdmin
           ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
           : "id,brand,pn,name,qty,price_byn,last_upload_at";
-        const { data, error } = await supabase.rpc(selectedBrand ? "search_offers_brand_v1" : quickFilters.stockWide ? "search_offers_stock_v1" : plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
+        const { data, error } = await supabase.rpc(selectedBrand ? (brandValue==="brand" ? "search_offers_brand_v1" : "search_offers_inferred_brand_v1") : quickFilters.stockWide ? "search_offers_stock_v1" : plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
         if (signal.aborted) return null;
         if (!error) {
           const incoming = data || [];
           result = {rows:incoming.slice(0,PAGE_SIZE),hasMore:incoming.length > PAGE_SIZE};
           rpcOffsetRef.current = offset + result.rows.length;
-        } else if (offset === 0 && error.code === "PGRST202") {
+        } else if (offset === 0 && error.code === "PGRST202" && !selectedBrand) {
           // Staged deploy: if PostgREST has not yet loaded the new function,
           // keep the existing preview search usable without mixing cursors.
           rpcFallbackRef.current = true;
@@ -486,7 +487,7 @@ export default function Page() {
     try {
       const selectedBrand=brand !== "ALL";
       const args = selectedBrand ? brandedGroupedArgs(plan, brand, filters, offset, PAGE_SIZE + 1,key) : groupedRpcArgs(plan, brand, filters, offset, PAGE_SIZE + 1, key);
-      const {data,error} = await supabase.rpc(selectedBrand ? "search_offers_grouped_brand_v1" : filters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1",args).abortSignal(signal);
+      const {data,error} = await supabase.rpc(selectedBrand ? (brand==="brand" ? "search_offers_grouped_brand_v1" : "search_offers_grouped_inferred_brand_v1") : filters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1",args).abortSignal(signal);
       if (signal.aborted) return;
       if (error) throw error;
       const incoming = unwrapGroupedOffers(data || []);
@@ -804,7 +805,7 @@ export default function Page() {
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{(hasEstimatedQty || (filters.stockWide && rows.length > 0)) && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">{filters.stockWide ? "Условные остатки требуют уточнения" : "Часть остатков условная, наличие уточняйте"}</span>}{hasInferredBrand && <span className="terminal-brand-legend" title="Бренд определён по точному P/N и началу названия; фильтр пока использует исходные названия.">Подчёркнутые бренды требуют уточнения</span>}<span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{(hasEstimatedQty || (filters.stockWide && rows.length > 0)) && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">{filters.stockWide ? "Условные остатки требуют уточнения" : "Часть остатков условная, наличие уточняйте"}</span>}{hasInferredBrand && <span className="terminal-brand-legend" title="Бренд определён по точному P/N и началу названия; поиск по выбранному бренду учитывает такие совпадения.">Подчёркнутые бренды требуют уточнения</span>}<span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
