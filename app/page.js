@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import TerminalLogo from "../components/TerminalLogo";
@@ -12,6 +12,8 @@ import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from
 
 import { applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
 import { createNormalizedSearchPlan, applyNormalizedTextSearch, normalizedRpcArgs } from "../lib/normalizedSearch.mjs";
+
+import { groupedRpcArgs, unwrapGroupedOffers, mergeGroupDetails } from "../lib/groupedSearch.mjs";
 
 const PAGE_SIZE = 50;
 
@@ -50,6 +52,8 @@ export default function Page() {
   const [query, setQuery] = useState("");
   const [brand, setBrand] = useState("ALL");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [groupMode, setGroupMode] = useState(false);
+  const [groupDetails, setGroupDetails] = useState({});
   const [copyNotice, setCopyNotice] = useState("");
   const [tableFits, setTableFits] = useState(true);
   const [headerHeight, setHeaderHeight] = useState(66);
@@ -76,6 +80,8 @@ export default function Page() {
   const lastLoggedSearchRef = useRef("");
   const searchControllerRef = useRef(null);
   const searchPlanRef = useRef(null);
+  const searchGroupedRef = useRef(false);
+  const groupDetailsRef = useRef({});
   const searchCursorRef = useRef(START_CURSOR);
   const rpcOffsetRef = useRef(0);
   const rpcFallbackRef = useRef(false);
@@ -144,6 +150,9 @@ export default function Page() {
     searchControllerRef.current?.abort();
     searchControllerRef.current = null;
     searchPlanRef.current = null;
+    searchGroupedRef.current = false;
+    groupDetailsRef.current = {};
+    setGroupDetails({});
     searchCursorRef.current = START_CURSOR;
     rpcOffsetRef.current = 0;
     rpcFallbackRef.current = false;
@@ -319,7 +328,17 @@ export default function Page() {
 
     try {
       let result;
-      if (!rpcFallbackRef.current) {
+      if (searchGroupedRef.current) {
+        const offset = reset ? 0 : rpcOffsetRef.current;
+        const args = groupedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
+        const { data, error } = await supabase.rpc("search_offers_grouped_v1", args).abortSignal(signal);
+        if (signal.aborted) return null;
+        if (error) throw error;
+        const incoming = unwrapGroupedOffers(data || []);
+        result = {rows:incoming.slice(0,PAGE_SIZE),hasMore:incoming.length > PAGE_SIZE};
+        rpcOffsetRef.current = offset + result.rows.length;
+      }
+      if (!result && !rpcFallbackRef.current) {
         const offset = reset ? 0 : rpcOffsetRef.current;
         const args = normalizedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
         const fields = isAdmin
@@ -377,7 +396,7 @@ export default function Page() {
       if (signal.aborted) return null;
       console.error("runSearch error:", err);
 
-      setErrorText("Не удалось выполнить поиск. Попробуйте ещё раз или отключите фильтры.");
+      setErrorText(searchGroupedRef.current ? "Не удалось загрузить сгруппированные результаты. Повторите поиск или выключите группировку." : "Не удалось выполнить поиск. Попробуйте ещё раз или отключите фильтры.");
       setMessage("");
 
       if (reset) {
@@ -394,7 +413,7 @@ export default function Page() {
     }
   }
 
-  async function handleSearchClick(brandValue = brand, force = false, quickFilters = filters) {
+  async function handleSearchClick(brandValue = brand, force = false, quickFilters = filters, grouped = groupMode) {
     if (query.trim().length < 2 && brandValue === "ALL") {
       if (force) resetSearchState();
       return;
@@ -407,6 +426,7 @@ export default function Page() {
     const { signal } = controller;
     const plan = createNormalizedSearchPlan(query, [...brands, ...searchBrands], quickFilters);
     searchPlanRef.current = plan;
+    searchGroupedRef.current = grouped;
 
     setAnalysisNotice("");
     setHistoryRow(null);
@@ -429,6 +449,51 @@ export default function Page() {
       brandValue,
       resultsCount: foundCount
     }).catch((e) => console.error("logSearchAction error:", e));
+  }
+
+  function handleGroupMode() {
+    const next = !groupMode;
+    setGroupMode(next);
+    if (canSearch) void handleSearchClick(brand, true, filters, next);
+  }
+
+  function updateGroupDetail(key, value) {
+    groupDetailsRef.current = {...groupDetailsRef.current, [key]:value};
+    setGroupDetails(groupDetailsRef.current);
+  }
+
+  async function loadGroupDetail(parent, first = false) {
+    const signal = searchControllerRef.current?.signal;
+    const plan = searchPlanRef.current;
+    const key = parent.group_key;
+    const prev = groupDetailsRef.current[key];
+    if (!signal || signal.aborted || !plan || !searchGroupedRef.current || prev?.loading) return;
+    const offset = first ? 0 : prev?.offset || 0;
+    updateGroupDetail(key, {...prev, open:true, loading:true, error:"", rows:first ? [] : prev?.rows || [], offset});
+    try {
+      const args = groupedRpcArgs(plan, brand, filters, offset, PAGE_SIZE + 1, key);
+      const {data,error} = await supabase.rpc("search_offers_grouped_v1",args).abortSignal(signal);
+      if (signal.aborted) return;
+      if (error) throw error;
+      const incoming = unwrapGroupedOffers(data || []);
+      const current = groupDetailsRef.current[key];
+      if (!current) return;
+      updateGroupDetail(key,{...current,loading:false,loaded:true,
+        rows:mergeGroupDetails(current.rows,incoming.slice(0,PAGE_SIZE),parent.id),
+        offset:offset+Math.min(PAGE_SIZE,incoming.length),hasMore:incoming.length>PAGE_SIZE});
+    } catch (error) {
+      if (signal.aborted) return;
+      const current=groupDetailsRef.current[key];
+      if (current) updateGroupDetail(key,{...current,loading:false,error:"Не удалось загрузить предложения."});
+    }
+  }
+
+  function toggleGroup(parent) {
+    const key=parent.group_key;
+    const prev=groupDetailsRef.current[key];
+    if (prev?.open) { updateGroupDetail(key,{...prev,open:false}); return; }
+    if (prev?.loaded || prev?.loading) { updateGroupDetail(key,{...prev,open:true}); return; }
+    void loadGroupDetail(parent,true);
   }
 
   function handleQuickFilter(name) {
@@ -572,6 +637,31 @@ export default function Page() {
     }
   }
 
+  function renderOfferRow(r, renderKey, isPrimary, child = false) {
+    const rowKey=String(r.id || `${r.brand}-${r.pn}`);
+    const copyPrice=priceForClipboard(r.price_byn);
+    return (
+                      <tr key={renderKey} className={child ? "terminal-group-child" : r.offer_count > 1 ? "terminal-group-parent" : undefined}>
+                        <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
+                        <td data-label="P/N" className="terminal-pn-cell">{r.pn ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать P/N ${r.pn}`} title="Скопировать P/N" onClick={() => copyValue(String(r.pn).trim(), "P/N")}>{r.pn}</button> : "—"}</td>
+                        <td data-label="Наименование" className="terminal-name-cell">
+                          {child ? <div className="terminal-group-title"><span className="terminal-group-child-marker" aria-hidden="true">↳</span><span>{r.name || "—"}</span></div> : r.offer_count > 1 ? <div className="terminal-group-title"><button type="button" className="terminal-group-toggle" aria-expanded={!!groupDetails[r.group_key]?.open} aria-label={`${groupDetails[r.group_key]?.open ? "Свернуть" : "Раскрыть"} ${r.offer_count} предложений по ${r.pn}`} title={`${r.offer_count} совпавших предложений`} onClick={()=>toggleGroup(r)}><span aria-hidden="true">{groupDetails[r.group_key]?.open ? "▾" : "▸"}</span> {r.offer_count}</button><span>{r.name || "—"}</span></div> : r.name || "—"}
+                        </td>
+                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>
+                        <td data-label="BYN с НДС" className="terminal-price-cell">
+                          <div className="terminal-price-line">
+                            <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{copyPrice ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать цену ${getDisplayPrice(r)} BYN`} title="Скопировать цену в BYN" onClick={() => copyValue(copyPrice, "Цена")}>{getDisplayPrice(r)}</button> : getDisplayPrice(r)}</div>
+                            {isPrimary && <button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/></button>}
+                          </div>
+                        </td>
+                        <td data-label="Дата прайса" className="terminal-date-cell">{formatUpdateDate(r.last_upload_at)}</td>
+                        {user && <td data-label="Заказ" className="terminal-order-cell"><button type="button" onClick={() => handleAddToOrder(r)} disabled={addingKey === rowKey} className="terminal-order-button"><Icon name="basket"/>{addingKey === rowKey ? "Добавляю..." : "В заказ"}</button></td>}
+                        {isAdmin && <td data-label="Прайс" className="terminal-supplier-cell">{r.pricelist_name || "—"}</td>}
+                      </tr>
+    );
+  }
+
+  const groupedOfferCount=rows.reduce((n,r)=>n+Number(r.offer_count||1),0);
   const latestUpload = rows.reduce((latest, r) => {
     const time = Date.parse(r.last_upload_at);
     return Number.isFinite(time) && (!latest || time > Date.parse(latest)) ? r.last_upload_at : latest;
@@ -658,11 +748,12 @@ export default function Page() {
               <button type="button" aria-pressed={filters.inStock} onClick={() => handleQuickFilter("inStock")} title="Только явно подтверждённое наличие у поставщика">В наличии</button>
               <button type="button" aria-pressed={filters.priced} onClick={() => handleQuickFilter("priced")}>С ценой</button>
               <button type="button" aria-pressed={filters.exactPn} onClick={() => handleQuickFilter("exactPn")} disabled={query.trim().length < 2} title="Точное совпадение парт-номера без учёта регистра">Точный P/N</button>
+              <button type="button" className="terminal-group-mode" aria-pressed={groupMode} onClick={handleGroupMode} title="Одна строка на P/N; можно раскрыть все совпавшие предложения">Группировать P/N</button>
               {Object.values(filters).some(Boolean) && <button type="button" className="terminal-filter-reset" onClick={clearQuickFilters}>Сбросить</button>}
           </div>
 
           <div className="terminal-overview" aria-label="Сведения о результатах">
-            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>Загружено предложений</small><strong aria-live="polite">{rows.length}</strong></div></div>
+            <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="box"/></span><div><small>{groupMode ? "Загружено товаров" : "Загружено предложений"}</small><strong aria-live="polite">{rows.length}</strong></div></div>
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="filter"/></span><div><small>Бренды в выдаче</small><strong>{loadedBrandCount}</strong></div></div>
             <div className="terminal-overview-card"><span className="terminal-metric-icon"><Icon name="clock"/></span><div><small>Последний прайс в выдаче</small><strong>{latestUpload ? formatUpdateDate(latestUpload) : "—"}</strong></div></div>
           </div>
@@ -677,33 +768,21 @@ export default function Page() {
                 </colgroup>
                 <thead><tr>{["Бренд","P/N","Наименование","Кол-во","BYN с НДС","Дата прайса",...(user ? ["Заказ"] : []),...(isAdmin ? ["Прайс"] : [])].map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
                 <tbody>
-                  {rows.map((r, idx) => {
-                    const rowKey = String(r.id || `${r.brand}-${r.pn}`);
-                    const isPrimary = primaryAnalysisIndices.has(idx);
-                    const copyPrice = priceForClipboard(r.price_byn);
-                    return (
-                      <tr key={`${r.id || r.pn}-${idx}`}>
-                        <td data-label="Бренд" className="terminal-brand-cell" title={r.brand || "—"}><BrandLabel value={r.brand} /></td>
-                        <td data-label="P/N" className="terminal-pn-cell">{r.pn ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать P/N ${r.pn}`} title="Скопировать P/N" onClick={() => copyValue(String(r.pn).trim(), "P/N")}>{r.pn}</button> : "—"}</td>
-                        <td data-label="Наименование" className="terminal-name-cell">{r.name || "—"}</td>
-                        <td data-label="Кол-во" className="terminal-qty-cell"><span className={`terminal-qty ${terminalQtyClass(r.qty)}`}>{r.qty ?? "—"}</span></td>
-                        <td data-label="BYN с НДС" className="terminal-price-cell">
-                          <div className="terminal-price-line">
-                            <div className={`terminal-price-value${isPrimary ? " terminal-price-best" : ""}`}>{copyPrice ? <button type="button" className="terminal-copy-value" aria-label={`Скопировать цену ${getDisplayPrice(r)} BYN`} title="Скопировать цену в BYN" onClick={() => copyValue(copyPrice, "Цена")}>{getDisplayPrice(r)}</button> : getDisplayPrice(r)}</div>
-                            {isPrimary && <button type="button" onClick={() => setHistoryRow(r)} disabled={!r.id} aria-label={`Анализ цены ${r.pn || ""}`} title="Анализ цены по P/N за 6 месяцев" className="terminal-history-button"><Icon name="chart"/></button>}
-                          </div>
-                        </td>
-                        <td data-label="Дата прайса" className="terminal-date-cell">{formatUpdateDate(r.last_upload_at)}</td>
-                        {user && <td data-label="Заказ" className="terminal-order-cell"><button type="button" onClick={() => handleAddToOrder(r)} disabled={addingKey === rowKey} className="terminal-order-button"><Icon name="basket"/>{addingKey === rowKey ? "Добавляю..." : "В заказ"}</button></td>}
-                        {isAdmin && <td data-label="Прайс" className="terminal-supplier-cell">{r.pricelist_name || "—"}</td>}
-                      </tr>
-                    );
+                  {rows.map((r,idx)=>{
+                    const detail=groupDetails[r.group_key];
+                    return <Fragment key={r.group_key || `${r.id || r.pn}-${idx}`}>
+                      {renderOfferRow(r,`parent-${r.id}-${idx}`,primaryAnalysisIndices.has(idx))}
+                      {detail?.open && detail.rows?.map(child=>renderOfferRow(child,`child-${child.id}`,false,true))}
+                      {detail?.open && (detail.loading || detail.error || detail.hasMore || (detail.loaded && !detail.rows?.length)) && <tr className="terminal-group-status"><td colSpan={6+(user ? 1 : 0)+(isAdmin ? 1 : 0)}>
+                        {detail.loading ? <span role="status">Загружаю предложения…</span> : detail.error ? <><span role="alert">{detail.error}</span> <button type="button" onClick={()=>loadGroupDetail(r,!detail.loaded)}>Повторить</button></> : detail.hasMore ? <button type="button" onClick={()=>loadGroupDetail(r)}>Ещё предложения</button> : <span>Других совпавших предложений нет.</span>}
+                      </td></tr>}
+                    </Fragment>;
                   })}
                   {rows.length === 0 && <tr className="terminal-empty-row"><td colSpan={6 + (user ? 1 : 0) + (isAdmin ? 1 : 0)}><span className="terminal-empty-icon"><Icon name="search"/></span><strong>{emptyText}</strong></td></tr>}
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>Показано: {rows.length}{hasMore ? " · есть ещё" : ""}</span><span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span><span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
