@@ -10,6 +10,8 @@ import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
 import { applyQuickFilters, EMPTY_FILTERS, isAvailable, priceForClipboard } from "../lib/searchFilters.mjs";
 
+import { createSearchPlan, applySmartTextSearch, applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
+
 const PAGE_SIZE = 50;
 
 function Icon({ name }) {
@@ -67,12 +69,13 @@ export default function Page() {
 
   useEffect(() => { setHistoryRow(null); }, [user?.id, isAdmin]);
 
-  const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
   const lastLoggedSearchRef = useRef("");
   const searchControllerRef = useRef(null);
+  const searchPlanRef = useRef(null);
+  const searchCursorRef = useRef(START_CURSOR);
   const copyTimerRef = useRef(null);
   const topRef = useRef(null);
   const searchDockRef = useRef(null);
@@ -137,6 +140,8 @@ export default function Page() {
   function cancelSearch() {
     searchControllerRef.current?.abort();
     searchControllerRef.current = null;
+    searchPlanRef.current = null;
+    searchCursorRef.current = START_CURSOR;
   }
 
   useEffect(() => {
@@ -192,48 +197,6 @@ export default function Page() {
 
   const primaryAnalysisIndices = useMemo(() => getPrimaryAnalysisIndices(rows), [rows]);
 
-  function escapeForOr(value) {
-    return value
-      .replace(/\\/g, "\\\\")
-      .replace(/,/g, "\\,")
-      .replace(/"/g, '\\"');
-  }
-
-  function normalizeTextForSearch(value) {
-    return (value || "")
-      .toLowerCase()
-      .replace(/ё/g, "е")
-      .replace(/[^a-zа-я0-9]+/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  function tokenizeSearch(value) {
-    const normalized = normalizeTextForSearch(value);
-
-    if (!normalized) return [];
-
-    const rawTokens = normalized
-      .split(" ")
-      .map((part) => part.trim())
-      .filter(Boolean);
-
-    const seen = new Set();
-    const tokens = [];
-
-    for (const token of rawTokens) {
-      const isUseful = token.length >= 2 || /\d/.test(token);
-
-      if (!isUseful) continue;
-      if (seen.has(token)) continue;
-
-      seen.add(token);
-      tokens.push(token);
-    }
-
-    return tokens;
-  }
-
   function resetSearchState() {
     cancelSearch();
     setAnalysisNotice("");
@@ -245,7 +208,6 @@ export default function Page() {
     setMessage("");
     setRows([]);
     setSearchBrands([]);
-    setPage(0);
     setHasMore(false);
   }
 
@@ -286,25 +248,7 @@ export default function Page() {
     }
   }
 
-  function applyTextSearch(req) {
-    const tokens = tokenizeSearch(query);
-
-    if (tokens.length === 0) return req;
-
-    if (tokens.length === 1) {
-      const safeToken = escapeForOr(tokens[0]);
-      return req.or(`pn.ilike.*${safeToken}*,name.ilike.*${safeToken}*`);
-    }
-
-    const andParts = tokens.map((token) => {
-      const safeToken = escapeForOr(token);
-      return `or(pn.ilike.*${safeToken}*,name.ilike.*${safeToken}*)`;
-    });
-
-    return req.or(`and(${andParts.join(",")})`);
-  }
-
-  function buildRowsQuery(brandValue, quickFilters) {
+  function buildRowsQuery(brandValue, quickFilters, plan, tier) {
     let req = supabase
       .from("offers_view")
       .select(
@@ -313,17 +257,14 @@ export default function Page() {
           : "id,brand,pn,name,qty,price_byn,last_upload_at"
       );
 
-    if (!quickFilters.exactPn || query.trim().length < 2) req = applyTextSearch(req);
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applySmartTextSearch(req, plan);
     req = applyQuickFilters(req, quickFilters, query);
 
     if (brandValue !== "ALL") {
       req = req.eq("brand", brandValue);
     }
 
-    req = req.order("price_byn", { ascending: true, nullsFirst: false })
-      .order("id", { ascending: true });
-
-    return req;
+    return applySearchTier(req, plan, tier);
   }
 
   function mergeSearchBrands(previous, values) {
@@ -331,18 +272,18 @@ export default function Page() {
       .sort((a, b) => a.localeCompare(b, "ru"));
   }
 
-  function buildBrandsQuery(quickFilters) {
+  function buildBrandsQuery(quickFilters, plan) {
     let req = supabase.from("offers_view").select("brand");
-    if (!quickFilters.exactPn || query.trim().length < 2) req = applyTextSearch(req);
+    if (!quickFilters.exactPn || query.trim().length < 2) req = applySmartTextSearch(req, plan);
     return applyQuickFilters(req, quickFilters, query);
   }
 
-  async function loadSearchBrands(signal, quickFilters) {
+  async function loadSearchBrands(signal, quickFilters, plan) {
     if (signal.aborted) return;
     setLoadingBrands(true);
 
     try {
-      const { data, error } = await buildBrandsQuery(quickFilters).abortSignal(signal);
+      const { data, error } = await buildBrandsQuery(quickFilters, plan).abortSignal(signal);
 
       if (signal.aborted) return;
       if (error) throw error;
@@ -360,9 +301,8 @@ export default function Page() {
 
   async function runSearch(reset, signal, brandValue, quickFilters = filters) {
     if (!signal || signal.aborted) return null;
-    const nextPage = reset ? 0 : page + 1;
-    const from = nextPage * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
+    const plan = searchPlanRef.current;
+    if (!plan) return null;
 
     if (reset) {
       setLoading(true);
@@ -373,19 +313,23 @@ export default function Page() {
     setErrorText("");
 
     try {
-      const req = buildRowsQuery(brandValue, quickFilters).range(from, to).abortSignal(signal);
-      const { data, error } = await req;
-
-      if (signal.aborted) return null;
-      if (error) throw error;
-
-      const incoming = data || [];
+      const result = await loadRankedPage({
+        plan, cursor: reset ? START_CURSOR : searchCursorRef.current, pageSize: PAGE_SIZE, signal,
+        fetchTier: async (tier, offset, limit) => {
+          const { data, error } = await buildRowsQuery(brandValue, quickFilters, plan, tier)
+            .range(offset, offset + limit - 1).abortSignal(signal);
+          if (error) throw error;
+          return data || [];
+        }
+      });
+      if (!result || signal.aborted) return null;
+      searchCursorRef.current = result.cursor;
+      const incoming = result.rows;
 
       // Render prices and unlock pagination without waiting for analytics.
       setRows(prev => signal.aborted ? prev : reset ? incoming : [...prev, ...incoming]);
       setSearchBrands(prev => signal.aborted ? prev : mergeSearchBrands(reset ? [] : prev, incoming.map(r => r.brand)));
-      setPage(nextPage);
-      setHasMore(incoming.length === PAGE_SIZE);
+      setHasMore(result.hasMore);
 
       void loadPageAnalysis({
         rows: incoming,
@@ -411,7 +355,6 @@ export default function Page() {
       if (reset) {
         setRows([]);
         setHasMore(false);
-        setPage(0);
       }
 
       return null;
@@ -434,6 +377,8 @@ export default function Page() {
     const controller = new AbortController();
     searchControllerRef.current = controller;
     const { signal } = controller;
+    const plan = createSearchPlan(query, [...brands, ...searchBrands], quickFilters);
+    searchPlanRef.current = plan;
 
     setAnalysisNotice("");
     setHistoryRow(null);
@@ -441,7 +386,6 @@ export default function Page() {
     setMessage("");
     setRows([]);
     setSearchBrands([]);
-    setPage(0);
     setHasMore(false);
     setLoadingMore(false);
     setLoadingBrands(false);
@@ -451,7 +395,7 @@ export default function Page() {
     const foundCount = await runSearch(true, signal, brandValue, quickFilters);
 
     if (signal.aborted || foundCount === null) return;
-    if (foundCount > 0 || brandValue !== "ALL") void loadSearchBrands(signal, quickFilters);
+    if (foundCount > 0 || brandValue !== "ALL") void loadSearchBrands(signal, quickFilters, plan);
     logSearchAction({
       queryText: query,
       brandValue,
