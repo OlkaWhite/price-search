@@ -8,7 +8,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
 import { getPrimaryAnalysisIndices, loadPageAnalysis } from "../lib/searchAnalysis.mjs";
-import { applyQuickFilters, EMPTY_FILTERS, priceForClipboard } from "../lib/searchFilters.mjs";
+import { applyQuickFilters, EMPTY_FILTERS, priceForClipboard, toggleQuickFilter } from "../lib/searchFilters.mjs";
 
 import { applySearchTier, loadRankedPage, START_CURSOR } from "../lib/smartSearch.mjs";
 import { createNormalizedSearchPlan, applyNormalizedTextSearch, normalizedRpcArgs } from "../lib/normalizedSearch.mjs";
@@ -326,7 +326,7 @@ export default function Page() {
       if (searchGroupedRef.current) {
         const offset = reset ? 0 : rpcOffsetRef.current;
         const args = groupedRpcArgs(plan, brandValue, quickFilters, offset, PAGE_SIZE + 1);
-        const { data, error } = await supabase.rpc("search_offers_grouped_v1", args).abortSignal(signal);
+        const { data, error } = await supabase.rpc(quickFilters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1", args).abortSignal(signal);
         if (signal.aborted) return null;
         if (error) throw error;
         const incoming = unwrapGroupedOffers(data || []);
@@ -339,7 +339,7 @@ export default function Page() {
         const fields = isAdmin
           ? "id,brand,pn,name,qty,price_byn,pricelist_name,last_upload_at"
           : "id,brand,pn,name,qty,price_byn,last_upload_at";
-        const { data, error } = await supabase.rpc(plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
+        const { data, error } = await supabase.rpc(quickFilters.stockWide ? "search_offers_stock_v1" : plan.semanticPatterns?.length ? "search_offers_normalized_v2" : "search_offers_ranked_v1", args).select(fields).abortSignal(signal);
         if (signal.aborted) return null;
         if (!error) {
           const incoming = data || [];
@@ -467,7 +467,7 @@ export default function Page() {
     updateGroupDetail(key, {...prev, open:true, loading:true, error:"", rows:first ? [] : prev?.rows || [], offset});
     try {
       const args = groupedRpcArgs(plan, brand, filters, offset, PAGE_SIZE + 1, key);
-      const {data,error} = await supabase.rpc("search_offers_grouped_v1",args).abortSignal(signal);
+      const {data,error} = await supabase.rpc(filters.stockWide ? "search_offers_grouped_stock_v1" : "search_offers_grouped_v1",args).abortSignal(signal);
       if (signal.aborted) return;
       if (error) throw error;
       const incoming = unwrapGroupedOffers(data || []);
@@ -493,7 +493,7 @@ export default function Page() {
 
   function handleQuickFilter(name) {
     if (name === "exactPn" && query.trim().length < 2) return;
-    const next = { ...filters, [name]: !filters[name] };
+    const next = toggleQuickFilter(filters, name);
     setFilters(next);
     if (canSearch) void handleSearchClick(brand, true, next);
   }
@@ -743,6 +743,7 @@ export default function Page() {
           <div className="terminal-quick-filters" role="group" aria-label="Быстрые фильтры">
               <span>Фильтры:</span>
               <button type="button" aria-pressed={filters.inStock} onClick={() => handleQuickFilter("inStock")} title="Только явно подтверждённое наличие у поставщика">В наличии</button>
+              <button type="button" aria-pressed={filters.stockWide} onClick={() => handleQuickFilter("stockWide")} title="Включает подтверждённые остатки и условные отметки поставщика (в том числе +, *, мало, много). Наличие по условным отметкам уточняйте.">В наличии + условные</button>
               <button type="button" aria-pressed={filters.priced} onClick={() => handleQuickFilter("priced")}>С ценой</button>
               <button type="button" aria-pressed={filters.exactPn} onClick={() => handleQuickFilter("exactPn")} disabled={query.trim().length < 2} title="Точное совпадение парт-номера без учёта регистра">Точный P/N</button>
               <button type="button" className="terminal-group-mode" aria-pressed={groupMode} onClick={handleGroupMode} title="Одна строка на P/N; можно раскрыть все совпавшие предложения">Группировать P/N</button>
@@ -779,7 +780,7 @@ export default function Page() {
                 </tbody>
               </table>
             </div>
-            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{hasEstimatedQty && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">Часть остатков условная, наличие уточняйте</span>}<span>Все цены с НДС · BYN</span></footer>
+            <footer className="terminal-results-footer"><span>{groupMode ? `Товаров: ${rows.length} · предложений: ${groupedOfferCount}` : `Показано: ${rows.length}`}{hasMore ? " · есть ещё" : ""}</span>{(hasEstimatedQty || (filters.stockWide && rows.length > 0)) && <span className="terminal-qty-legend" title="Условные уровни остатка не гарантируют наличие и точное количество. Подробности в подсказке остатка.">{filters.stockWide ? "Условные остатки требуют уточнения" : "Часть остатков условная, наличие уточняйте"}</span>}<span>Все цены с НДС · BYN</span></footer>
           </section>
           {rows.length > 0 && hasMore && <div className="terminal-more-wrap"><button type="button" className="terminal-more-button" onClick={() => runSearch(false, searchControllerRef.current?.signal, brand)} disabled={loadingMore}>{loadingMore ? "Загружаю..." : "Загрузить еще"}</button></div>}
           <footer className="terminal-footer"><strong>b2b<span>part</span>.ru</strong><span>Поиск поставщиков компьютерного оборудования</span></footer>
