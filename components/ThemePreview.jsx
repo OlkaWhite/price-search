@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 
 const THEMES = [
   ["dark", "Тёмная"],
-  ["pearl", "1 · Жемчуг"],
-  ["ice", "2 · Ледяная"],
-  ["ivory", "3 · Айвори"],
+  ["pearl", "Жемчуг"],
+  ["ice", "Ледяная"],
+  ["ivory", "Айвори"],
 ];
 
 export default function ThemePreview() {
@@ -14,14 +14,22 @@ export default function ThemePreview() {
   useEffect(() => {
     const current = document.documentElement.dataset.terminalTheme;
     if (THEMES.some(([key]) => key === current)) setTheme(current);
+    function syncTheme(event) {
+      if (event.key !== "b2bpart-theme") return;
+      const next = THEMES.some(([key]) => key === event.newValue) ? event.newValue : "dark";
+      document.documentElement.dataset.terminalTheme = next;
+      setTheme(next);
+    }
+    window.addEventListener("storage", syncTheme);
+    return () => window.removeEventListener("storage", syncTheme);
   }, []);
   function changeTheme(event) {
     const next = event.target.value;
     document.documentElement.dataset.terminalTheme = next;
     setTheme(next);
-    try { localStorage.setItem("b2bpart-theme-preview", next); } catch {}
+    try { localStorage.setItem("b2bpart-theme", next); } catch {}
   }
-  return <select className="theme-preview-select" aria-label="Цветовая тема" title="Сравнить светлые темы" value={theme} onChange={changeTheme}>
+  return <select className="theme-preview-select" aria-label="Цветовая тема" title="Выбрать цветовую тему" value={theme} onChange={changeTheme}>
     {THEMES.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
   </select>;
 }
