@@ -9,7 +9,7 @@ const PERIODS = [
   ["90d", "90 дней"],
   ["6m", "6 месяцев"]
 ];
-const COLORS = ["#86adff", "#69dbad", "#c5a6ff", "#ffc974", "#6dd5ed", "#f7a7d6"];
+const COLORS = ["var(--terminal-chart-blue, #86adff)", "var(--terminal-green, #69dbad)", "var(--terminal-chart-purple, #c5a6ff)", "var(--terminal-amber, #ffc974)", "var(--terminal-chart-cyan, #6dd5ed)", "var(--terminal-chart-pink, #f7a7d6)"];
 const button = {
   border: "1px solid var(--terminal-border, #d1d5db)", borderRadius: 9, padding: "8px 12px",
   background: "var(--terminal-raised, #fff)", color: "var(--terminal-text, #111827)", fontSize: 13, cursor: "pointer", fontWeight: 600
@@ -295,7 +295,7 @@ export default function PriceHistoryDialog({ row, onClose, isAdmin }) {
   const metrics = periodMetrics(points);
   const series = [
     { key: "minimum", color: "var(--terminal-green, #0f8b70)", label: "Минимальная", points: points.map(p => ({ at: p.at, value: p.minimum_byn })) },
-    { key: "average", color: "#86adff", dashed: true, label: "Средняя", points: points.map(p => ({ at: p.at, value: p.average_byn })) },
+    { key: "average", color: "var(--terminal-chart-blue, #86adff)", dashed: true, label: "Средняя", points: points.map(p => ({ at: p.at, value: p.average_byn })) },
     { key: "maximum", color: "var(--terminal-amber, #d97706)", label: "Максимальная", points: points.map(p => ({ at: p.at, value: p.maximum_byn })) }
   ];
 

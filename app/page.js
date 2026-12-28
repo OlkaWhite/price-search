@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import TerminalLogo from "../components/TerminalLogo";
+import ThemePreview from "../components/ThemePreview";
 import { supabase } from "../lib/supabaseClient";
 import { useAuthState } from "../components/AuthProvider";
 import PriceHistoryDialog from "../components/PriceHistoryDialog";
@@ -704,6 +705,7 @@ export default function Page() {
           {authReady && user && <Link href="/account"><Icon name="basket" /> Мои заявки</Link>}
           {authReady && isAdmin && <Link href="/admin"><Icon name="settings" /> Админка</Link>}
         </nav>
+        <div className="terminal-sidebar-theme"><ThemePreview /></div>
         <div className="terminal-account-badge">
           <span className="terminal-account-icon"><Icon name="user"/></span>
           <div><strong>{!authReady ? "Вход…" : isAdmin ? "Администратор" : user ? "Клиент" : "Гость"}</strong><small>{!authReady ? "Проверка доступа" : user ? "Ваш аккаунт" : "Публичный доступ"}</small></div>
@@ -715,6 +717,7 @@ export default function Page() {
           <div className="terminal-mobile-logo"><TerminalLogo /></div>
           <div className="terminal-breadcrumb">РАБОЧИЙ СТОЛ <span>/</span> <b>Поиск по прайсам</b></div>
           <nav className="terminal-top-nav" aria-label="Быстрые ссылки">
+            <div className="terminal-top-theme"><ThemePreview /></div>
             <a href="https://t.me/OlkaWhite" target="_blank" rel="noopener noreferrer" aria-label="Связаться с менеджером"><Icon name="message" /><span>Менеджер</span></a>
             {authReady && user && <Link href="/account" aria-label="Мои заявки"><Icon name="basket"/><span>Заявки</span></Link>}
             {authReady && isAdmin && <Link href="/admin" className="terminal-admin-link"><Icon name="settings"/><span>Админка</span></Link>}
