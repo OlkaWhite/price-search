@@ -120,9 +120,26 @@ html[data-terminal-theme]:not([data-terminal-theme="dark"]) .terminal-chip { col
 html[data-terminal-theme]:not([data-terminal-theme="dark"]) .terminal-table tbody tr:not(.terminal-empty-row):hover { background:var(--terminal-hover); }
 html[data-terminal-theme]:not([data-terminal-theme="dark"]) .terminal-table tbody .terminal-group-child:hover { background:var(--terminal-hover)!important; }
 html[data-terminal-theme]:not([data-terminal-theme="dark"]) :is(.portal-admin-content,.portal-secondary) button:not(:disabled):hover { filter:brightness(.93); }
-.theme-preview-select {
-  color:var(--terminal-sub); background:var(--terminal-surface); border:1px solid var(--terminal-border);
-  border-radius:7px; padding:7px 8px; font-size:12px!important; max-width:142px; cursor:pointer;
+/* Keep the theme control directly above the existing account badge. The
+   header control is a fallback when the search sidebar is hidden. */
+.terminal-sidebar-theme { margin-top:auto; padding:0 4px 14px; }
+.terminal-sidebar-theme + .terminal-account-badge { margin-top:0; }
+.terminal-top-theme { display:none; }
+@media(max-width:1320px) { .terminal-top-theme { display:block; } }
+.theme-picker {
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:6px;
+  min-height:34px; color:var(--terminal-sub); background:var(--terminal-surface);
+  border:1px solid var(--terminal-border); border-radius:7px; padding:7px 10px;
+  font-size:13px; font-weight:550; white-space:nowrap; cursor:pointer;
 }
-.theme-preview-select:focus-visible { outline:2px solid var(--terminal-accent); outline-offset:3px; }
+.theme-picker svg { width:15px; height:15px; flex-shrink:0; }
+.theme-picker:hover { border-color:var(--terminal-accent);color:var(--terminal-accent); }
+.theme-picker:focus-within { outline:2px solid var(--terminal-accent);outline-offset:3px; }
+.theme-picker span,.theme-picker svg { pointer-events:none; }
+.theme-preview-select {
+  position:absolute; inset:0; width:100%; height:100%; margin:0;
+  appearance:none; color:transparent; background:transparent; border:0;
+  border-radius:inherit; font-size:13px!important; cursor:pointer; outline:none!important;
+}
 .theme-preview-select option { background:var(--terminal-surface);color:var(--terminal-text); }
+@media(max-width:900px) { .terminal-top-theme .theme-picker { padding:6px 7px; font-size:12px; } }
