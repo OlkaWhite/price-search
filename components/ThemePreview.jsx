@@ -7,6 +7,7 @@ const THEMES = [
   ["pearl", "Жемчуг"],
   ["ice", "Ледяная"],
   ["ivory", "Айвори"],
+  ["calm", "Спокойная"],
 ];
 
 export default function ThemePreview() {

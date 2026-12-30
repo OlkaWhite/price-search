@@ -15,7 +15,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="ru" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{__html: "(function(){try{var v=localStorage.getItem('b2bpart-theme')||localStorage.getItem('b2bpart-theme-preview');if(['dark','pearl','ice','ivory'].includes(v))document.documentElement.dataset.terminalTheme=v;}catch(e){}})();"}} />
+        <script dangerouslySetInnerHTML={{__html: "(function(){try{var v=localStorage.getItem('b2bpart-theme')||localStorage.getItem('b2bpart-theme-preview');if(['dark','pearl','ice','ivory','calm'].includes(v))document.documentElement.dataset.terminalTheme=v;}catch(e){}})();"}} />
       </head>
       <body>
         <AuthProvider>

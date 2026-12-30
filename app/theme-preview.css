@@ -110,6 +110,45 @@ html[data-terminal-theme="ivory"] {
   --terminal-chart-pink: #A13E77;
 }
 
+html[data-terminal-theme="calm"] {
+  --terminal-bg: #F7F7F8;
+  --terminal-surface: #FFFFFF;
+  --terminal-raised: #F3F4F6;
+  --terminal-sidebar: #FFFFFF;
+  --terminal-border: #E1E3E7;
+  --terminal-text: #111827;
+  --terminal-row-text: #303741;
+  --terminal-row-alt: #F6F7F9;
+  --terminal-sub: #4B5563;
+  --terminal-muted: #626B77;
+  --terminal-accent: #111827;
+  --terminal-accent-text: #FFFFFF;
+  --terminal-accent-light: #EEF2FA;
+  --terminal-green: #356451;
+  --terminal-green-light: #E9F2ED;
+  --terminal-amber: #805519;
+  --terminal-amber-light: #FBF2E3;
+  --terminal-error: #A23545;
+  --terminal-error-light: #FBEAEC;
+  --terminal-info: #365785;
+  --terminal-info-light: #EDF2FA;
+  --terminal-info-border: #CBD6E7;
+  --terminal-green-border: #C0D6CA;
+  --terminal-error-border: #E7BAC1;
+  --terminal-amber-border: #E8D4B0;
+  --terminal-header: #FFFFFF;
+  --terminal-avatar: #F0F1F4;
+  --terminal-hover: #EDF0F5;
+  --terminal-button-hover: #293447;
+  --terminal-chip: #36538A;
+  --terminal-chart-blue: #4567A0;
+  --terminal-chart-purple: #77549B;
+  --terminal-chart-cyan: #367887;
+  --terminal-chart-pink: #A0567D;
+}
+/* Calm uses the cool, pale table heading from the reference. */
+html[data-terminal-theme="calm"] .terminal-table th { background:var(--terminal-row-alt); }
+
 html[data-terminal-theme]:not([data-terminal-theme="dark"]),
 html[data-terminal-theme]:not([data-terminal-theme="dark"]) .terminal-shell { color-scheme: light; }
 html[data-terminal-theme]:not([data-terminal-theme="dark"]) :is(.terminal-top,.portal-header) { background:var(--terminal-header); }
