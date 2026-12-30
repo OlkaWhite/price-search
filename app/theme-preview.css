@@ -186,8 +186,8 @@ html[data-terminal-theme]:not([data-terminal-theme="dark"]) :is(.portal-admin-co
   font-family:"Inter Variable",Inter,Arial,sans-serif;
 }
 .theme-palette-option {
-  display:grid; grid-template-columns:16px minmax(0,1fr) 16px; gap:8px;
-  align-items:center; width:100%; min-height:37px; padding:7px 9px;
+  display:grid; grid-template-columns:16px minmax(0,1fr) 16px; gap:5px;
+  align-items:center; width:100%; min-height:37px; padding:7px 6px;
   border:1px solid var(--option-border); border-radius:7px;
   background:var(--option-bg); color:var(--option-text);
   font:600 13px/1.35 "Inter Variable",Inter,Arial,sans-serif; text-align:center;

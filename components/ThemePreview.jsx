@@ -53,7 +53,8 @@ export default function ThemePreview() {
     const rect = anchor.getBoundingClientRect();
     const viewportWidth = document.documentElement.clientWidth;
     const viewportHeight = window.innerHeight;
-    const width = Math.min(Math.max(rect.width, 190), viewportWidth - 16);
+    const minWidth = anchor.closest('.terminal-sidebar-theme') ? 148 : 190;
+    const width = Math.min(Math.max(rect.width, minWidth), viewportWidth - 16);
     const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, viewportWidth - width - 8));
     const gap = 7;
     const below = viewportHeight - rect.bottom - gap - 8;
